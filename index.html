@@ -147,7 +147,7 @@ nav button.on{color:var(--c);font-weight:bold}
 <div id="toast"></div>
 
 <script>
-const API='';  // Apps Script 網頁應用程式網址（部署後填入）
+const API='https://script.google.com/macros/s/AKfycbzsoATPdHvbRANWogaoclKNgqjUZw58Nc-ZHEvBedP4kHjWOZouSbo7jvKkK2--rKXh1A/exec';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>Math.round(n).toLocaleString('en-US');
@@ -195,7 +195,6 @@ function renderAdd(){
   const who=$('fWho').value;
   $('fWho').innerHTML='<option value=""></option>'+db.settings.people.map(p=>`<option>${esc(p)}</option>`).join('');
   $('fWho').value=who||lsGet('ang_who')||'';
-  $('fDoc').closest('div').parentElement.style.display='';
 }
 $('catChips').onclick=e=>{const c=e.target.dataset.c;if(c===undefined)return;cat=c;renderAdd()};
 // 照片：先在手機上縮小再上傳
