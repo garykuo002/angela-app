@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Angela 帳務</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#6a4c9c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Angela帳務">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+:root{--c:#6a4c9c;--c2:#ece6f7;--in:#1f8a4c;--out:#c0392b;--bg:#f5f3f8}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;background:var(--bg);color:#222;font-size:17px;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+header{background:var(--c);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:5}
+header h1{font-size:20px;margin:0;flex:1}
+#status{font-size:13px;opacity:.85}
+header button{background:rgba(255,255,255,.18);color:#fff;border:0;border-radius:8px;padding:6px 10px;font-size:15px}
+main{max-width:720px;margin:0 auto;padding:12px}
+section{display:none}section.on{display:block}
+.card{background:#fff;border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+h2{font-size:17px;margin:0 0 10px;color:var(--c)}
+label{display:block;font-size:14px;color:#666;margin:10px 0 4px}
+input,select,textarea{width:100%;font-size:17px;padding:10px;border:1.5px solid #ccc;border-radius:10px;background:#fff;font-family:inherit}
+input:focus,select:focus,textarea:focus{outline:0;border-color:var(--c)}
+.row{display:flex;gap:10px}.row>*{flex:1;min-width:0}
+.seg{display:flex;background:#eee;border-radius:12px;padding:4px;gap:4px}
+.seg button{flex:1;border:0;border-radius:9px;padding:10px;font-size:17px;background:transparent;color:#555}
+.seg button.on.out{background:var(--out);color:#fff}.seg button.on.in{background:var(--in);color:#fff}.seg button.on.all{background:var(--c);color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1.5px solid var(--c);color:var(--c);background:#fff;border-radius:20px;padding:7px 13px;font-size:15px}
+.chip.on{background:var(--c);color:#fff}
+.big{width:100%;border:0;border-radius:12px;background:var(--c);color:#fff;font-size:19px;padding:14px;margin-top:14px}
+.big:disabled{opacity:.5}
+.amt{font-size:26px;font-weight:bold;text-align:right}
+#photoPrev{margin-top:8px;display:none;align-items:center;gap:10px}
+#photoPrev img{max-width:90px;max-height:90px;border-radius:8px;border:1px solid #ddd}
+.mbar{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.mbar button{border:0;background:#fff;border-radius:10px;padding:8px 14px;font-size:18px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.mbar .t{flex:1;text-align:center;font-size:18px;font-weight:bold}
+.item{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #eee}
+.item:last-child{border-bottom:0}
+.item .l{flex:1;min-width:0}
+.item .l b{font-size:16px}.item .l small{display:block;color:#888;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .a{font-weight:bold;font-size:17px;white-space:nowrap}
+.a.in{color:var(--in)}.a.out{color:var(--out)}
+.ib{border:0;background:var(--c2);border-radius:8px;padding:6px 8px;font-size:14px;color:var(--c);text-decoration:none;white-space:nowrap}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tile{background:#fff;border-radius:12px;padding:10px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.tile small{display:block;color:#777;font-size:13px}.tile b{font-size:19px}
+.bar{margin:8px 0}.bar .n{display:flex;justify-content:space-between;font-size:15px}
+.bar .t{height:9px;background:#eee;border-radius:5px;overflow:hidden;margin-top:3px}.bar .t i{display:block;height:100%;border-radius:5px}
+table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:7px 4px;border-bottom:1px solid #eee;text-align:right}td:first-child,th:first-child{text-align:left}
+.vday{font-weight:bold;color:var(--c);margin:14px 0 4px;font-size:16px}
+.vday.past{color:#999}
+.vrow{display:flex;gap:8px;align-items:center;background:#fff;border-radius:10px;padding:8px 10px;margin-bottom:6px;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.badge{font-size:12px;border-radius:6px;padding:3px 6px;white-space:nowrap;color:#fff}
+.b-YT長片{background:#d63031}.b-YT短1{background:#e17055}.b-IG短1{background:#a55eea}.b-IG短2{background:#8854d0}.b-會員影片{background:#f39c12}
+.vrow .nm{flex:0 0 auto;max-width:34%;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vrow input{flex:1;font-size:14px;padding:7px;min-width:0}
+.vrow.done input{border-color:var(--in);background:#f0faf4}
+.hint{color:#888;font-size:14px;margin:6px 0 0}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;display:flex;border-top:1px solid #ddd;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav button{flex:1;border:0;background:none;padding:8px 0 9px;font-size:13px;color:#888}
+nav button span{display:block;font-size:22px}
+nav button.on{color:var(--c);font-weight:bold}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:20;padding:16px}
+.ov .card{width:100%;max-width:420px;max-height:90vh;overflow:auto}
+#toast{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:rgba(30,30,30,.9);color:#fff;padding:16px 24px;border-radius:14px;font-size:19px;display:none;z-index:30;text-align:center;max-width:85vw}
+#toast.err{background:#c0392b}
+.empty{color:#999;text-align:center;padding:20px 0}
+</style>
+</head>
+<body>
+<header><h1>Angela 帳務</h1><span id="status">連線中…</span><button id="refresh">🔄</button><button id="gear">⚙</button></header>
+<main>
+<!-- 記一筆 -->
+<section id="add" class="on">
+  <div class="card">
+    <div class="seg" id="kindSeg"><button data-k="支出" class="on out">支出</button><button data-k="收入" class="in">收入</button></div>
+    <div class="row"><div><label>日期</label><input type="date" id="fDate"></div><div><label>金額</label><input id="fAmt" class="amt" inputmode="decimal" placeholder="0"></div></div>
+    <label>分類</label><div class="chips" id="catChips"></div>
+    <label>說明（哪一間公司、什麼東西）</label><input id="fDesc" placeholder="例：○○品牌 業配 / 高鐵台北-台中">
+    <div class="row"><div><label>經手人</label><select id="fWho"></select></div><div><label>單據</label><select id="fDoc"><option>發票</option><option>收據</option><option>無單據</option></select></div></div>
+    <label>發票號碼／統一編號（有就填）</label><input id="fDocNo" placeholder="例：AB-12345678 / 統編 12345678">
+    <label>發票或收據照片</label>
+    <input type="file" id="fPhoto" accept="image/*,application/pdf">
+    <div id="photoPrev"><img id="photoImg" alt=""><span id="photoName"></span><button class="ib" id="photoClear">移除</button></div>
+    <label>備註</label><input id="fNote">
+    <button class="big" id="saveBtn">存檔</button>
+  </div>
+</section>
+<!-- 明細 -->
+<section id="list">
+  <div class="mbar"><button id="lPrev">◀</button><div class="t" id="lMonth"></div><button id="lNext">▶</button></div>
+  <div class="seg" id="lSeg" style="margin-bottom:10px"><button data-k="" class="on all">全部</button><button data-k="支出" class="out">支出</button><button data-k="收入" class="in">收入</button></div>
+  <div class="card" id="lItems"></div>
+  <input type="file" id="attachIn" accept="image/*,application/pdf" style="display:none">
+</section>
+<!-- 報表 -->
+<section id="report">
+  <div class="mbar"><button id="rPrev">◀</button><div class="t" id="rTitle"></div><button id="rNext">▶</button></div>
+  <div class="seg" id="rSeg" style="margin-bottom:10px"><button data-k="m" class="on all">月報</button><button data-k="y" class="all">年報</button></div>
+  <div class="tiles" id="rTiles"></div>
+  <div class="card" style="margin-top:12px" id="rYear"></div>
+  <div class="card"><h2>支出分類</h2><div id="rOut"></div></div>
+  <div class="card"><h2>收入分類</h2><div id="rIn"></div></div>
+  <div class="card"><h2>缺單據的支出</h2><div id="rMiss"></div></div>
+</section>
+<!-- 影片 -->
+<section id="video">
+  <div class="card">
+    <h2>新增要上架的影片</h2>
+    <input id="vName" placeholder="輸入影片名稱">
+    <label style="display:flex;align-items:center;gap:8px;font-size:16px;color:#333"><input type="checkbox" id="vMember" style="width:auto;transform:scale(1.4)"> 這是會員影片（排在每月第二個週三）</label>
+    <button class="big" id="vAdd">自動排進去</button>
+    <p class="hint">一般影片會排進下一個空的週三：週三 YT長片 → 週六 IG短1 → 下週三 IG短2 → 下週六 YT短1。排好後在右邊貼上影片連結即可。</p>
+  </div>
+  <div class="row" style="margin-bottom:4px"><label style="display:flex;align-items:center;gap:8px;margin:0;font-size:15px"><input type="checkbox" id="vPast" style="width:auto"> 顯示過去的</label><a class="ib" id="vSheet" target="_blank" style="flex:0 0 auto;text-align:center">開試算表</a></div>
+  <div id="vList"></div>
+</section>
+</main>
+<nav>
+  <button data-s="add" class="on"><span>✏️</span>記一筆</button>
+  <button data-s="list"><span>📋</span>明細</button>
+  <button data-s="report"><span>📊</span>報表</button>
+  <button data-s="video"><span>🎬</span>影片</button>
+</nav>
+
+<div class="ov" id="setBox"><div class="card">
+  <h2>設定</h2>
+  <label>支出分類（一行一個）</label><textarea id="sOut" rows="6"></textarea>
+  <label>收入分類（一行一個）</label><textarea id="sIn" rows="5"></textarea>
+  <label>經手人（一行一個）</label><textarea id="sWho" rows="3"></textarea>
+  <p class="hint">密碼請到試算表「設定」A2 修改。</p>
+  <div class="row"><button class="big" id="sCancel" style="background:#999">取消</button><button class="big" id="sSave">存檔</button></div>
+  <p class="hint"><a id="sheetLink" target="_blank">打開 Google 試算表</a></p>
+</div></div>
+<div class="ov" id="pinBox"><div class="card">
+  <h2>請輸入密碼</h2><input id="pinIn" type="password" inputmode="numeric" autocomplete="current-password">
+  <button class="big" id="pinOk">確定</button>
+</div></div>
+<div id="toast"></div>
+
+<script>
+const API='';  // Apps Script 網頁應用程式網址（部署後填入）
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>Math.round(n).toLocaleString('en-US');
+const WD='日一二三四五六';
+function ymd(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function md(s){const [y,m,d]=s.split('-').map(Number);return m+'/'+d+'（'+WD[new Date(y,m-1,d).getDay()]+'）'}
+function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+let pin=lsGet('ang_pin')||'',needPin=false,pending=0;
+let db={settings:{income:[],expense:[],people:[]},entries:[],videos:[],today:ymd(new Date()),url:'#'};
+let toastT;
+function toast(m,err){const t=$('toast');t.textContent=m;t.className=err?'err':'';t.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>t.style.display='none',err?3000:1600)}
+function setStatus(){$('status').textContent=pending?'⏳ 處理中…':'✔ 已同步'}
+function call(fn,...args){
+  if(!API){toast('還沒接上試算表（API 網址未設定）',true);return Promise.reject(new Error('NOAPI'))}
+  if(needPin&&fn!=='getAll'){askPin();return Promise.reject(new Error('PIN'))}
+  pending++;setStatus();
+  return fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn,pin,args})})
+    .then(r=>r.json()).then(r=>{if(!r.ok)throw new Error(r.error);return r.data})
+    .then(d=>{pending--;setStatus();return d},e=>{pending--;setStatus();const m=String(e&&e.message||e);
+      if(m==='PIN')askPin();else if(m==='LOCKED')toast('密碼錯太多次，請 10 分鐘後再試',true);
+      else if(m==='NOSLOT')toast('找不到空的時段',true);else toast('失敗了，請檢查網路後再試一次',true);throw e});
+}
+function askPin(){needPin=true;$('pinBox').style.display='flex';$('pinIn').value='';setTimeout(()=>$('pinIn').focus(),50)}
+$('pinOk').onclick=()=>{pin=$('pinIn').value.trim();reload()};
+$('pinIn').addEventListener('keydown',e=>{if(e.key==='Enter')$('pinOk').click()});
+function reload(){return call('getAll').then(r=>{db=r;needPin=false;$('pinBox').style.display='none';lsSet('ang_pin',pin);$('sheetLink').href=$('vSheet').href=r.url;renderAll()}).catch(()=>{})}
+$('refresh').onclick=reload;
+
+// 分頁
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===b.dataset.s));
+  renderAll();scrollTo(0,0)});
+function renderAll(){renderAdd();renderList();renderReport();renderVideo()}
+function segSet(seg,k){seg.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.k===k))}
+
+// ===== 記一筆 =====
+let kind='支出',cat='',photo=null;
+$('fDate').value=ymd(new Date());
+$('kindSeg').onclick=e=>{const k=e.target.dataset.k;if(!k)return;kind=k;cat='';segSet($('kindSeg'),k);renderAdd()};
+function renderAdd(){
+  const cats=kind==='收入'?db.settings.income:db.settings.expense;
+  $('catChips').innerHTML=cats.map(c=>`<button class="chip ${c===cat?'on':''}" data-c="${esc(c)}">${esc(c)}</button>`).join('')||'<span class="hint">（到 ⚙ 設定加分類）</span>';
+  const who=$('fWho').value;
+  $('fWho').innerHTML='<option value=""></option>'+db.settings.people.map(p=>`<option>${esc(p)}</option>`).join('');
+  $('fWho').value=who||lsGet('ang_who')||'';
+  $('fDoc').closest('div').parentElement.style.display='';
+}
+$('catChips').onclick=e=>{const c=e.target.dataset.c;if(c===undefined)return;cat=c;renderAdd()};
+// 照片：先在手機上縮小再上傳
+function readPhoto(file){
+  return new Promise((ok,bad)=>{
+    if(!file)return ok(null);
+    if(file.type==='application/pdf'){if(file.size>8e6)return bad(new Error('檔案太大'));
+      const r=new FileReader();r.onload=()=>ok({name:file.name,mime:file.type,data:r.result.split(',')[1],preview:''});r.onerror=bad;r.readAsDataURL(file);return}
+    const img=new Image(),url=URL.createObjectURL(file);
+    img.onload=()=>{const k=Math.min(1,1600/Math.max(img.width,img.height));const c=document.createElement('canvas');
+      c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+      const d=c.toDataURL('image/jpeg',.82);URL.revokeObjectURL(url);ok({name:'photo.jpg',mime:'image/jpeg',data:d.split(',')[1],preview:d})};
+    img.onerror=()=>bad(new Error('讀不到照片'));img.src=url});
+}
+$('fPhoto').onchange=async()=>{try{photo=await readPhoto($('fPhoto').files[0]);
+  $('photoPrev').style.display=photo?'flex':'none';$('photoImg').src=photo&&photo.preview||'';$('photoImg').style.display=photo&&photo.preview?'':'none';
+  $('photoName').textContent=photo&&!photo.preview?('📄 '+photo.name):''}catch(e){toast(e.message,true)}};
+$('photoClear').onclick=()=>{photo=null;$('fPhoto').value='';$('photoPrev').style.display='none'};
+$('saveBtn').onclick=()=>{
+  const amt=Number(String($('fAmt').value).replace(/,/g,''));
+  if(!amt){toast('請填金額',true);return}
+  if(!cat){toast('請選分類',true);return}
+  const e={date:$('fDate').value,kind,cat,amt,desc:$('fDesc').value.trim(),who:$('fWho').value,doc:$('fDoc').value,docNo:$('fDocNo').value.trim(),note:$('fNote').value.trim()};
+  lsSet('ang_who',e.who);
+  $('saveBtn').disabled=true;$('saveBtn').textContent=photo?'上傳照片中…':'存檔中…';
+  call('addEntry',e,photo&&{name:photo.name,mime:photo.mime,data:photo.data}).then(r=>{
+    db.entries.push(Object.assign(e,{id:r.id,photo:r.photo}));
+    toast('已存檔 ✔');['fAmt','fDesc','fDocNo','fNote'].forEach(i=>$(i).value='');$('photoClear').click();cat='';renderAll();
+  }).catch(()=>{}).finally(()=>{$('saveBtn').disabled=false;$('saveBtn').textContent='存檔'});
+};
+
+// ===== 明細 =====
+let lYm=ymd(new Date()).slice(0,7),lKind='';
+function shiftYm(ym,n){let [y,m]=ym.split('-').map(Number);m+=n;while(m<1){m+=12;y--}while(m>12){m-=12;y++}return y+'-'+String(m).padStart(2,'0')}
+$('lPrev').onclick=()=>{lYm=shiftYm(lYm,-1);renderList()};$('lNext').onclick=()=>{lYm=shiftYm(lYm,1);renderList()};
+$('lSeg').onclick=e=>{const k=e.target.dataset.k;if(k===undefined)return;lKind=k;segSet($('lSeg'),k);renderList()};
+function renderList(){
+  const [y,m]=lYm.split('-');$('lMonth').textContent=y+' 年 '+Number(m)+' 月';
+  const it=db.entries.filter(e=>e.date.startsWith(lYm)&&(!lKind||e.kind===lKind)).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
+  $('lItems').innerHTML=it.map(e=>`<div class="item"><div class="l"><b>${esc(e.cat)}</b> <span class="hint">${md(e.date)}</span>
+    <small>${esc([e.desc,e.who,e.doc&&e.doc!=='無單據'?e.doc+(e.docNo?' '+e.docNo:''):'',e.note].filter(Boolean).join('・'))||'&nbsp;'}</small></div>
+    ${e.photo?`<a class="ib" href="${esc(e.photo)}" target="_blank">📎看</a>`:(e.kind==='支出'&&e.doc!=='無單據'?`<button class="ib" data-att="${esc(e.id)}">＋照片</button>`:'')}
+    <div class="a ${e.kind==='收入'?'in':'out'}">${e.kind==='收入'?'+':'-'}${fmt(e.amt)}</div>
+    <button class="ib" data-del="${esc(e.id)}" style="background:#fbeaea;color:#c0392b">🗑</button></div>`).join('')||'<div class="empty">這個月還沒有紀錄</div>';
+}
+let attachId='';
+$('lItems').onclick=e=>{
+  const del=e.target.dataset.del,att=e.target.dataset.att;
+  if(att){attachId=att;$('attachIn').value='';$('attachIn').click();return}
+  if(!del)return;const x=db.entries.find(i=>i.id===del);if(!x)return;
+  if(!confirm(`刪除這筆？\n${md(x.date)} ${x.cat} ${fmt(x.amt)}`))return;
+  call('deleteEntry',del).then(()=>{db.entries=db.entries.filter(i=>i.id!==del);toast('已刪除');renderAll()}).catch(()=>{});
+};
+$('attachIn').onchange=async()=>{try{const p=await readPhoto($('attachIn').files[0]);if(!p)return;toast('上傳中…');
+  const url=await call('attachPhoto',attachId,{name:p.name,mime:p.mime,data:p.data});const x=db.entries.find(i=>i.id===attachId);if(x)x.photo=url;toast('照片已補上 ✔');renderAll()}catch(e){}};
+
+// ===== 報表 =====
+let rYm=ymd(new Date()).slice(0,7),rMode='m';
+$('rSeg').onclick=e=>{const k=e.target.dataset.k;if(!k)return;rMode=k;segSet($('rSeg'),k);renderReport()};
+$('rPrev').onclick=()=>{rYm=shiftYm(rYm,rMode==='y'?-12:-1);renderReport()};$('rNext').onclick=()=>{rYm=shiftYm(rYm,rMode==='y'?12:1);renderReport()};
+function bars(list,color){
+  const by={};list.forEach(e=>by[e.cat]=(by[e.cat]||0)+e.amt);
+  const arr=Object.entries(by).sort((a,b)=>b[1]-a[1]),max=arr.length?arr[0][1]:1,tot=arr.reduce((s,x)=>s+x[1],0);
+  return arr.map(([c,v])=>`<div class="bar"><div class="n"><span>${esc(c)}</span><span>${fmt(v)}　<small style="color:#999">${Math.round(v/tot*100)}%</small></span></div><div class="t"><i style="width:${v/max*100}%;background:${color}"></i></div></div>`).join('')||'<div class="empty">沒有資料</div>';
+}
+function renderReport(){
+  const y=rYm.slice(0,4),pre=rMode==='y'?y:rYm;
+  $('rTitle').textContent=rMode==='y'?y+' 年':y+' 年 '+Number(rYm.slice(5))+' 月';
+  const it=db.entries.filter(e=>e.date.startsWith(pre)),inc=it.filter(e=>e.kind==='收入'),out=it.filter(e=>e.kind==='支出');
+  const si=inc.reduce((s,e)=>s+e.amt,0),so=out.reduce((s,e)=>s+e.amt,0);
+  $('rTiles').innerHTML=`<div class="tile"><small>收入</small><b style="color:var(--in)">${fmt(si)}</b></div><div class="tile"><small>支出</small><b style="color:var(--out)">${fmt(so)}</b></div><div class="tile"><small>淨利</small><b style="color:${si-so<0?'var(--out)':'var(--c)'}">${fmt(si-so)}</b></div>`;
+  $('rOut').innerHTML=bars(out,'var(--out)');$('rIn').innerHTML=bars(inc,'var(--in)');
+  if(rMode==='y'){let h='<h2>每月一覽</h2><table><tr><th>月份</th><th>收入</th><th>支出</th><th>淨利</th></tr>';
+    for(let m=1;m<=12;m++){const p=y+'-'+String(m).padStart(2,'0'),a=db.entries.filter(e=>e.date.startsWith(p));
+      const i=a.filter(e=>e.kind==='收入').reduce((s,e)=>s+e.amt,0),o=a.filter(e=>e.kind==='支出').reduce((s,e)=>s+e.amt,0);
+      h+=`<tr><td>${m} 月</td><td>${i?fmt(i):''}</td><td>${o?fmt(o):''}</td><td style="color:${i-o<0?'var(--out)':''}">${i||o?fmt(i-o):''}</td></tr>`}
+    $('rYear').innerHTML=h+'</table>';$('rYear').style.display=''}else $('rYear').style.display='none';
+  const miss=out.filter(e=>!e.photo&&e.doc!=='無單據');
+  $('rMiss').innerHTML=miss.length?miss.map(e=>`<div class="item"><div class="l"><b>${esc(e.cat)}</b> <span class="hint">${md(e.date)}</span><small>${esc(e.desc)||'&nbsp;'}</small></div><div class="a out">${fmt(e.amt)}</div></div>`).join('')+'<p class="hint">到「明細」按「＋照片」就能補上。</p>':'<div class="empty">都有照片了 👍</div>';
+}
+
+// ===== 影片 =====
+$('vAdd').onclick=()=>{
+  const name=$('vName').value.trim();if(!name){toast('請輸入影片名稱',true);return}
+  $('vAdd').disabled=true;
+  call('addVideo',name,$('vMember').checked).then(slots=>{
+    toast('已排進：\n'+slots.map(s=>md(s.date)+' '+s.type).join('\n'));
+    $('vName').value='';$('vMember').checked=false;return reload();
+  }).catch(()=>{}).finally(()=>$('vAdd').disabled=false);
+};
+$('vName').addEventListener('keydown',e=>{if(e.key==='Enter')$('vAdd').click()});
+$('vPast').onchange=renderVideo;
+function renderVideo(){
+  const t=db.today,d0=new Date(t);d0.setDate(d0.getDate()-((d0.getDay()+6)%7));const wk=ymd(d0); // 本週一
+  const list=db.videos.filter(v=>$('vPast').checked||v.date>=wk);
+  const days={};list.forEach(v=>(days[v.date]=days[v.date]||[]).push(v));
+  $('vList').innerHTML=Object.keys(days).sort().map(d=>`<div class="vday ${d<t?'past':''}">${md(d)}${d===t?'　← 今天':''}</div>`+days[d].map(v=>
+    `<div class="vrow ${v.link?'done':''}"><span class="badge b-${esc(v.type)}">${esc(v.type)}</span><span class="nm">${esc(v.name)}</span>
+     <input data-link="${esc(v.id)}" value="${esc(v.link)}" placeholder="貼上影片連結">
+     ${/^https?:/.test(v.link)?`<a class="ib" href="${esc(v.link)}" target="_blank">▶</a>`:''}
+     ${v.type==='YT長片'||v.type==='會員影片'?`<button class="ib" data-vdel="${esc(v.key)}" style="background:#fbeaea;color:#c0392b">🗑</button>`:''}</div>`).join('')).join('')
+    ||'<div class="empty">還沒有排程，在上面輸入影片名稱</div>';
+}
+$('vList').addEventListener('change',e=>{const id=e.target.dataset.link;if(!id)return;const v=db.videos.find(x=>x.id===id);const val=e.target.value.trim();
+  call('setVideoField',id,'link',val).then(()=>{if(v)v.link=val;toast('連結已存 ✔');renderVideo()}).catch(()=>{})});
+$('vList').addEventListener('click',e=>{const k=e.target.dataset.vdel;if(!k)return;const rows=db.videos.filter(v=>v.key===k);
+  if(!confirm(`把「${rows[0].name}」整組排程刪掉？（共 ${rows.length} 個時段）`))return;
+  call('deleteVideo',k).then(()=>{toast('已刪除');return reload()}).catch(()=>{})});
+
+// ===== 設定 =====
+$('gear').onclick=()=>{const s=db.settings;$('sOut').value=s.expense.join('\n');$('sIn').value=s.income.join('\n');$('sWho').value=s.people.join('\n');$('setBox').style.display='flex'};
+$('sCancel').onclick=()=>$('setBox').style.display='none';
+$('sSave').onclick=()=>{const L=id=>$(id).value.split('\n').map(x=>x.trim()).filter(Boolean);
+  const s={expense:L('sOut'),income:L('sIn'),people:L('sWho')};
+  call('saveSettings',s).then(()=>{Object.assign(db.settings,s);$('setBox').style.display='none';toast('設定已存 ✔');renderAll()}).catch(()=>{})};
+
+renderAll();reload();
+</script>
+</body>
+</html>
