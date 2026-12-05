@@ -74,6 +74,9 @@ nav button span{display:block;font-size:22px}
 .deal .warn{color:#c0392b;font-weight:bold}
 .deal .btns{display:flex;gap:8px;flex-wrap:wrap}
 .b-合作上線{background:#0984e3}
+.vrow.pick{outline:3px solid #f39c12;background:#fff8e6}
+#swapBar{display:none;position:sticky;top:calc(52px + env(safe-area-inset-top));z-index:4;background:#f39c12;color:#fff;border-radius:10px;padding:10px 12px;margin-bottom:8px;font-size:16px;align-items:center;gap:8px}
+#swapBar span{flex:1}
 nav button.on{color:var(--c);font-weight:bold}
 .ov{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:20;padding:16px}
 .ov .card{width:100%;max-width:420px;max-height:90vh;overflow:auto}
@@ -129,6 +132,7 @@ nav button.on{color:var(--c);font-weight:bold}
     <p class="hint">一般影片會排進下一個空的週三：週三 YT長片 → 週六 IG短1 → 下週三 IG短2 → 下週六 YT短1。排好後在右邊貼上影片連結即可。</p>
   </div>
   <div class="row" style="margin-bottom:4px"><label style="display:flex;align-items:center;gap:8px;margin:0;font-size:15px"><input type="checkbox" id="vPast" style="width:auto"> 顯示過去的</label><a class="ib" id="vSheet" target="_blank" style="flex:0 0 auto;text-align:center">開試算表</a></div>
+  <div id="swapBar"><span id="swapTxt"></span><button class="ib" id="swapCancel">取消</button></div>
   <div id="vList"></div>
 </section>
 <!-- 合作 -->
@@ -205,7 +209,7 @@ function call(fn,...args){
     .then(r=>r.json()).then(r=>{if(!r.ok)throw new Error(r.error);return r.data})
     .then(d=>{pending--;setStatus();return d},e=>{pending--;setStatus();const m=String(e&&e.message||e);
       if(m==='PIN')askPin();else if(m==='LOCKED')toast('密碼錯太多次，請 10 分鐘後再試',true);
-      else if(m==='NOSLOT')toast('找不到空的時段',true);else toast('失敗了，請檢查網路後再試一次',true);throw e});
+      else if(m==='NOSLOT')toast('找不到空的時段',true);else if(m==='NOSWAP')toast('這兩支的時段不一樣（例如一般影片和會員影片），不能對調',true);else toast('失敗了，請檢查網路後再試一次',true);throw e});
 }
 function askPin(){needPin=true;$('pinBox').style.display='flex';$('pinIn').value='';setTimeout(()=>$('pinIn').focus(),50)}
 $('pinOk').onclick=()=>{pin=$('pinIn').value.trim();reload()};
@@ -325,19 +329,29 @@ $('vAdd').onclick=()=>{
 };
 $('vName').addEventListener('keydown',e=>{if(e.key==='Enter')$('vAdd').click()});
 $('vPast').onchange=renderVideo;
+let swapKey='';
 function renderVideo(){
   const t=db.today,d0=new Date(t);d0.setDate(d0.getDate()-((d0.getDay()+6)%7));const wk=ymd(d0); // 本週一
   const list=db.videos.concat((db.deals||[]).filter(d=>d.live).map(d=>({id:'',date:d.live,type:'合作上線',name:d.brand,link:'',deal:1}))).filter(v=>$('vPast').checked||v.date>=wk);
   const days={};list.forEach(v=>(days[v.date]=days[v.date]||[]).push(v));
   $('vList').innerHTML=Object.keys(days).sort().map(d=>`<div class="vday ${d<t?'past':''}">${md(d)}${d===t?'　← 今天':''}</div>`+days[d].map(v=>
-    `<div class="vrow ${v.link?'done':''}"><span class="badge b-${esc(v.type)}">${esc(v.type)}</span><span class="nm">${esc(v.name)}</span>
+    `<div class="vrow ${v.link?'done':''} ${swapKey&&v.key===swapKey&&(v.type==='YT長片'||v.type==='會員影片')?'pick':''}"><span class="badge b-${esc(v.type)}">${esc(v.type)}</span><span class="nm">${esc(v.name)}</span>
      ${v.deal?'<span style="flex:1"></span>':`<input data-link="${esc(v.id)}" value="${esc(v.link)}" placeholder="貼上影片連結">`}
      ${/^https?:/.test(v.link)?`<a class="ib" href="${esc(v.link)}" target="_blank">▶</a>`:''}
+     ${(v.type==='YT長片'||v.type==='會員影片')&&v.date>=t?`<button class="ib" data-swap="${esc(v.key)}" title="跟另一支對調">⇅</button>`:''}
      ${v.type==='YT長片'||v.type==='會員影片'?`<button class="ib" data-vdel="${esc(v.key)}" style="background:#fbeaea;color:#c0392b">🗑</button>`:''}</div>`).join('')).join('')
     ||'<div class="empty">還沒有排程，在上面輸入影片名稱</div>';
 }
 $('vList').addEventListener('change',e=>{const id=e.target.dataset.link;if(!id)return;const v=db.videos.find(x=>x.id===id);const val=e.target.value.trim();
   call('setVideoField',id,'link',val).then(()=>{if(v)v.link=val;toast('連結已存 ✔');renderVideo()}).catch(()=>{})});
+$('swapCancel').onclick=()=>{swapKey='';$('swapBar').style.display='none';renderVideo()};
+$('vList').addEventListener('click',e=>{const sk=e.target.dataset.swap;if(!sk)return;
+  const nameOf=k=>(db.videos.find(v=>v.key===k&&(v.type==='YT長片'||v.type==='會員影片'))||{}).name;
+  if(!swapKey||swapKey===sk){swapKey=swapKey===sk?'':sk;$('swapBar').style.display=swapKey?'flex':'none';
+    $('swapTxt').textContent='要跟「'+nameOf(sk)+'」對調：請按另一支影片的 ⇅';renderVideo();return}
+  const a=swapKey,b=sk;if(!confirm('把「'+nameOf(a)+'」和「'+nameOf(b)+'」的順序對調？\n（所有時段一起換，連結也會跟著影片走）'))return;
+  call('swapVideos',a,b).then(()=>{toast('已對調 ✔');swapKey='';$('swapBar').style.display='none';return reload()})
+    .catch(err=>{if(String(err.message)==='NOSWAP')toast('這兩支的時段不一樣（例如一般影片和會員影片），不能對調',true)})});
 $('vList').addEventListener('click',e=>{const k=e.target.dataset.vdel;if(!k)return;const rows=db.videos.filter(v=>v.key===k);
   if(!confirm(`把「${rows[0].name}」整組排程刪掉？（共 ${rows.length} 個時段）`))return;
   call('deleteVideo',k).then(()=>{toast('已刪除');return reload()}).catch(()=>{})});
