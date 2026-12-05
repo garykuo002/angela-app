@@ -236,9 +236,9 @@ function renderList(){
   const it=db.entries.filter(e=>e.date.startsWith(lYm)&&(!lKind||e.kind===lKind)).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
   $('lItems').innerHTML=it.map(e=>`<div class="item"><div class="l"><b>${esc(e.cat)}</b> <span class="hint">${md(e.date)}</span>
     <small>${esc([e.desc,e.who,e.doc&&e.doc!=='無單據'?e.doc+(e.docNo?' '+e.docNo:''):'',e.note].filter(Boolean).join('・'))||'&nbsp;'}</small></div>
-    ${e.photo?`<a class="ib" href="${esc(e.photo)}" target="_blank">📎看</a>`:(e.kind==='支出'&&e.doc!=='無單據'?`<button class="ib" data-att="${esc(e.id)}">＋照片</button>`:'')}
+    ${e.photo?`<a class="ib" href="${esc(e.photo)}" target="_blank">📎看</a>`:(e.id&&e.kind==='支出'&&e.doc!=='無單據'?`<button class="ib" data-att="${esc(e.id)}">＋照片</button>`:'')}
     <div class="a ${e.kind==='收入'?'in':'out'}">${e.kind==='收入'?'+':'-'}${fmt(e.amt)}</div>
-    <button class="ib" data-del="${esc(e.id)}" style="background:#fbeaea;color:#c0392b">🗑</button></div>`).join('')||'<div class="empty">這個月還沒有紀錄</div>';
+    ${e.id?`<button class="ib" data-del="${esc(e.id)}" style="background:#fbeaea;color:#c0392b">🗑</button>`:''}</div>`).join('')||'<div class="empty">這個月還沒有紀錄</div>';
 }
 let attachId='';
 $('lItems').onclick=e=>{
