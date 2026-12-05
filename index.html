@@ -67,6 +67,13 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:7px 4px;b
 nav{position:fixed;bottom:0;left:0;right:0;background:#fff;display:flex;border-top:1px solid #ddd;padding-bottom:env(safe-area-inset-bottom);z-index:5}
 nav button{flex:1;border:0;background:none;padding:8px 0 9px;font-size:13px;color:#888}
 nav button span{display:block;font-size:22px}
+.deal .top{display:flex;align-items:center;gap:8px}.deal .top b{flex:1;font-size:17px}
+.st{font-size:13px;border-radius:6px;padding:3px 8px;color:#fff;white-space:nowrap}
+.st-未收款{background:#c0392b}.st-部分收款{background:#e67e22}.st-已收款{background:#1f8a4c}
+.deal .info{color:#555;font-size:14px;margin:6px 0;line-height:1.7}
+.deal .warn{color:#c0392b;font-weight:bold}
+.deal .btns{display:flex;gap:8px;flex-wrap:wrap}
+.b-合作上線{background:#0984e3}
 nav button.on{color:var(--c);font-weight:bold}
 .ov{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:20;padding:16px}
 .ov .card{width:100%;max-width:420px;max-height:90vh;overflow:auto}
@@ -109,6 +116,7 @@ nav button.on{color:var(--c);font-weight:bold}
   <div class="card" style="margin-top:12px" id="rYear"></div>
   <div class="card"><h2>支出分類</h2><div id="rOut"></div></div>
   <div class="card"><h2>收入分類</h2><div id="rIn"></div></div>
+  <div class="card"><h2>合作還沒收到的款</h2><div id="rDue"></div></div>
   <div class="card"><h2>缺單據的支出</h2><div id="rMiss"></div></div>
 </section>
 <!-- 影片 -->
@@ -123,14 +131,42 @@ nav button.on{color:var(--c);font-weight:bold}
   <div class="row" style="margin-bottom:4px"><label style="display:flex;align-items:center;gap:8px;margin:0;font-size:15px"><input type="checkbox" id="vPast" style="width:auto"> 顯示過去的</label><a class="ib" id="vSheet" target="_blank" style="flex:0 0 auto;text-align:center">開試算表</a></div>
   <div id="vList"></div>
 </section>
+<!-- 合作 -->
+<section id="deals">
+  <div class="tiles" id="dTiles"></div>
+  <button class="big" id="dNew" style="margin:12px 0">＋ 新增合作</button>
+  <div class="seg" id="dSeg" style="margin-bottom:10px"><button data-k="" class="on all">全部</button><button data-k="open" class="all">還沒收齊</button></div>
+  <div id="dList"></div>
+</section>
 </main>
 <nav>
   <button data-s="add" class="on"><span>✏️</span>記一筆</button>
   <button data-s="list"><span>📋</span>明細</button>
   <button data-s="report"><span>📊</span>報表</button>
   <button data-s="video"><span>🎬</span>影片</button>
+  <button data-s="deals"><span>🤝</span>合作</button>
 </nav>
 
+<div class="ov" id="dealBox"><div class="card">
+  <h2 id="dbTitle">新增合作</h2>
+  <label>品牌 / 產品</label><input id="dBrand">
+  <div class="row"><div><label>合作年月</label><input id="dYm" placeholder="2026/12"></div><div><label>成交價 (NT$)</label><input id="dPrice" inputmode="decimal"></div></div>
+  <label>合作類型</label><input id="dType" placeholder="例：YT＋貼文＋講座 3 場">
+  <div class="row"><div><label>上線日</label><input type="date" id="dLive"></div><div><label>廣告投放結束日</label><input type="date" id="dAdEnd"></div></div>
+  <div class="row"><div><label>授權到期日</label><input type="date" id="dLicEnd"></div><div><label>付款狀態</label><select id="dStatus"><option>未收款</option><option>部分收款</option><option>已收款</option></select></div></div>
+  <label>合作摘要連結（合約、brief 文件）</label><input id="dSummary" placeholder="https://…">
+  <label>備註</label><input id="dNote">
+  <div class="row"><button class="big" id="dCancel" style="background:#999">取消</button><button class="big" id="dSave">存檔</button></div>
+  <button class="big" id="dDel" style="background:#fbeaea;color:#c0392b">刪除這個合作</button>
+</div></div>
+<div class="ov" id="payBox"><div class="card">
+  <h2 id="pbTitle">收款</h2>
+  <div class="row"><div><label>收款日</label><input type="date" id="pDate"></div><div><label>金額</label><input id="pAmt" class="amt" inputmode="decimal"></div></div>
+  <div class="row"><div><label>單據</label><select id="pDoc"><option>發票</option><option>收據</option><option>無單據</option></select></div><div><label>發票號碼</label><input id="pDocNo"></div></div>
+  <label>發票照片（可不附）</label><input type="file" id="pPhoto" accept="image/*,application/pdf">
+  <p class="hint">存檔後會自動在「收支」記一筆收入（業配合作）。</p>
+  <div class="row"><button class="big" id="pCancel" style="background:#999">取消</button><button class="big" id="pSave">確認收款</button></div>
+</div></div>
 <div class="ov" id="setBox"><div class="card">
   <h2>設定</h2>
   <label>支出分類（一行一個）</label><textarea id="sOut" rows="6"></textarea>
@@ -157,7 +193,7 @@ function md(s){const [y,m,d]=s.split('-').map(Number);return m+'/'+d+'（'+WD[ne
 function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
 function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
 let pin=lsGet('ang_pin')||'',needPin=false,pending=0;
-let db={settings:{income:[],expense:[],people:[]},entries:[],videos:[],today:ymd(new Date()),url:'#'};
+let db={settings:{income:[],expense:[],people:[]},entries:[],videos:[],deals:[],today:ymd(new Date()),url:'#'};
 let toastT;
 function toast(m,err){const t=$('toast');t.textContent=m;t.className=err?'err':'';t.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>t.style.display='none',err?3000:1600)}
 function setStatus(){$('status').textContent=pending?'⏳ 處理中…':'✔ 已同步'}
@@ -182,7 +218,7 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
   document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===b.dataset.s));
   renderAll();scrollTo(0,0)});
-function renderAll(){renderAdd();renderList();renderReport();renderVideo()}
+function renderAll(){renderAdd();renderList();renderReport();renderVideo();renderDeals()}
 function segSet(seg,k){seg.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.k===k))}
 
 // ===== 記一筆 =====
@@ -272,6 +308,8 @@ function renderReport(){
       const i=a.filter(e=>e.kind==='收入').reduce((s,e)=>s+e.amt,0),o=a.filter(e=>e.kind==='支出').reduce((s,e)=>s+e.amt,0);
       h+=`<tr><td>${m} 月</td><td>${i?fmt(i):''}</td><td>${o?fmt(o):''}</td><td style="color:${i-o<0?'var(--out)':''}">${i||o?fmt(i-o):''}</td></tr>`}
     $('rYear').innerHTML=h+'</table>';$('rYear').style.display=''}else $('rYear').style.display='none';
+  const due=(db.deals||[]).filter(d=>d.status!=='已收款'&&d.price>d.paid);
+  $('rDue').innerHTML=due.length?due.map(d=>`<div class="item"><div class="l"><b>${esc(d.brand)}</b><small>${esc(d.type)}${d.live?'・上線 '+md(d.live):''}</small></div><div class="a out">${fmt(d.price-d.paid)}</div></div>`).join('')+`<p class="hint">合計 ${fmt(due.reduce((a,d)=>a+d.price-d.paid,0))}，到「合作」按「收款」。</p>`:'<div class="empty">都收齊了 👍</div>';
   const miss=out.filter(e=>!e.photo&&e.doc!=='無單據');
   $('rMiss').innerHTML=miss.length?miss.map(e=>`<div class="item"><div class="l"><b>${esc(e.cat)}</b> <span class="hint">${md(e.date)}</span><small>${esc(e.desc)||'&nbsp;'}</small></div><div class="a out">${fmt(e.amt)}</div></div>`).join('')+'<p class="hint">到「明細」按「＋照片」就能補上。</p>':'<div class="empty">都有照片了 👍</div>';
 }
@@ -289,11 +327,11 @@ $('vName').addEventListener('keydown',e=>{if(e.key==='Enter')$('vAdd').click()})
 $('vPast').onchange=renderVideo;
 function renderVideo(){
   const t=db.today,d0=new Date(t);d0.setDate(d0.getDate()-((d0.getDay()+6)%7));const wk=ymd(d0); // 本週一
-  const list=db.videos.filter(v=>$('vPast').checked||v.date>=wk);
+  const list=db.videos.concat((db.deals||[]).filter(d=>d.live).map(d=>({id:'',date:d.live,type:'合作上線',name:d.brand,link:'',deal:1}))).filter(v=>$('vPast').checked||v.date>=wk);
   const days={};list.forEach(v=>(days[v.date]=days[v.date]||[]).push(v));
   $('vList').innerHTML=Object.keys(days).sort().map(d=>`<div class="vday ${d<t?'past':''}">${md(d)}${d===t?'　← 今天':''}</div>`+days[d].map(v=>
     `<div class="vrow ${v.link?'done':''}"><span class="badge b-${esc(v.type)}">${esc(v.type)}</span><span class="nm">${esc(v.name)}</span>
-     <input data-link="${esc(v.id)}" value="${esc(v.link)}" placeholder="貼上影片連結">
+     ${v.deal?'<span style="flex:1"></span>':`<input data-link="${esc(v.id)}" value="${esc(v.link)}" placeholder="貼上影片連結">`}
      ${/^https?:/.test(v.link)?`<a class="ib" href="${esc(v.link)}" target="_blank">▶</a>`:''}
      ${v.type==='YT長片'||v.type==='會員影片'?`<button class="ib" data-vdel="${esc(v.key)}" style="background:#fbeaea;color:#c0392b">🗑</button>`:''}</div>`).join('')).join('')
     ||'<div class="empty">還沒有排程，在上面輸入影片名稱</div>';
@@ -303,6 +341,46 @@ $('vList').addEventListener('change',e=>{const id=e.target.dataset.link;if(!id)r
 $('vList').addEventListener('click',e=>{const k=e.target.dataset.vdel;if(!k)return;const rows=db.videos.filter(v=>v.key===k);
   if(!confirm(`把「${rows[0].name}」整組排程刪掉？（共 ${rows.length} 個時段）`))return;
   call('deleteVideo',k).then(()=>{toast('已刪除');return reload()}).catch(()=>{})});
+
+// ===== 合作 =====
+let dFilter='',editDeal=null,payDeal=null;
+$('dSeg').onclick=e=>{const k=e.target.dataset.k;if(k===undefined)return;dFilter=k;segSet($('dSeg'),k);renderDeals()};
+function soon(d){if(!d)return '';const days=Math.round((new Date(d)-new Date(db.today))/864e5);return days<0?'（已過）':days<=30?`<span class="warn">（剩 ${days} 天）</span>`:''}
+function renderDeals(){
+  const ds=(db.deals||[]).slice().sort((a,b)=>(b.live||b.ym)>(a.live||a.ym)?1:-1);
+  const tot=ds.reduce((a,d)=>a+d.price,0),paid=ds.reduce((a,d)=>a+Math.min(d.paid||(d.status==='已收款'?d.price:0),d.price),0);
+  $('dTiles').innerHTML=`<div class="tile"><small>合作總額</small><b>${fmt(tot)}</b></div><div class="tile"><small>已收</small><b style="color:var(--in)">${fmt(paid)}</b></div><div class="tile"><small>未收</small><b style="color:var(--out)">${fmt(tot-paid)}</b></div>`;
+  const list=ds.filter(d=>!dFilter||d.status!=='已收款');
+  $('dList').innerHTML=list.map(d=>`<div class="card deal"><div class="top"><b>${esc(d.brand)}</b><span class="st st-${esc(d.status)}">${esc(d.status)}</span></div>
+    <div class="info">${esc(d.type)}<br>成交價 <b>NT$ ${fmt(d.price)}</b>${d.paid?'　已收 '+fmt(d.paid):''}${d.ym?'　（'+esc(d.ym)+'）':''}<br>
+    ${d.live?'上線 '+md(d.live)+'<br>':''}${d.adEnd?'廣告投放到 '+md(d.adEnd)+' '+soon(d.adEnd)+'<br>':''}${d.licEnd?'授權到期 '+md(d.licEnd)+' '+soon(d.licEnd)+'<br>':''}${d.note?esc(d.note):''}</div>
+    <div class="btns">${d.status!=='已收款'?`<button class="ib" data-pay="${esc(d.id)}" style="background:#e3f5ea;color:#1f8a4c">💰 收款</button>`:''}
+    ${/^https?:/.test(d.summary)?`<a class="ib" href="${esc(d.summary)}" target="_blank">📄 合作摘要</a>`:''}
+    <button class="ib" data-edit="${esc(d.id)}">✏️ 編輯</button></div></div>`).join('')||'<div class="empty">還沒有合作紀錄</div>';
+}
+function openDeal(d){editDeal=d;$('dbTitle').textContent=d?'編輯合作':'新增合作';$('dDel').style.display=d?'':'none';
+  const v=d||{ym:db.today.slice(0,7).replace('-','/'),status:'未收款'};
+  [['dBrand','brand'],['dYm','ym'],['dPrice','price'],['dType','type'],['dLive','live'],['dAdEnd','adEnd'],['dLicEnd','licEnd'],['dStatus','status'],['dSummary','summary'],['dNote','note']].forEach(([i,k])=>$(i).value=v[k]??'');
+  if(!d)$('dPrice').value='';$('dealBox').style.display='flex'}
+$('dNew').onclick=()=>openDeal(null);
+$('dCancel').onclick=()=>$('dealBox').style.display='none';
+$('dSave').onclick=()=>{const d={id:editDeal&&editDeal.id,brand:$('dBrand').value.trim(),ym:$('dYm').value.trim(),price:Number(String($('dPrice').value).replace(/,/g,''))||0,type:$('dType').value.trim(),
+  live:$('dLive').value,adEnd:$('dAdEnd').value,licEnd:$('dLicEnd').value,status:$('dStatus').value,summary:$('dSummary').value.trim(),note:$('dNote').value.trim()};
+  if(!d.brand){toast('請填品牌',true);return}
+  call('saveDeal',d).then(()=>{$('dealBox').style.display='none';toast('已存檔 ✔');return reload()}).catch(()=>{})};
+$('dDel').onclick=()=>{if(!editDeal||!confirm('刪除「'+editDeal.brand+'」這個合作？（已記的收入不會刪）'))return;
+  call('deleteDeal',editDeal.id).then(()=>{$('dealBox').style.display='none';toast('已刪除');return reload()}).catch(()=>{})};
+$('dList').onclick=e=>{const t=e.target.closest('[data-pay],[data-edit]');if(!t)return;
+  if(t.dataset.edit){openDeal(db.deals.find(d=>d.id===t.dataset.edit));return}
+  payDeal=db.deals.find(d=>d.id===t.dataset.pay);if(!payDeal)return;
+  $('pbTitle').textContent='收款：'+payDeal.brand;$('pDate').value=db.today;$('pAmt').value=Math.max(payDeal.price-(payDeal.paid||0),0)||'';
+  $('pDocNo').value='';$('pPhoto').value='';$('payBox').style.display='flex'};
+$('pCancel').onclick=()=>$('payBox').style.display='none';
+$('pSave').onclick=async()=>{const amt=Number(String($('pAmt').value).replace(/,/g,''));if(!amt){toast('請填金額',true);return}
+  let p=null;try{p=await readPhoto($('pPhoto').files[0])}catch(e){toast(e.message,true);return}
+  $('pSave').disabled=true;
+  call('receive',payDeal.id,{date:$('pDate').value,amt,doc:$('pDoc').value,docNo:$('pDocNo').value.trim()},p&&{name:p.name,mime:p.mime,data:p.data})
+    .then(()=>{$('payBox').style.display='none';toast('已記一筆收入 ✔');return reload()}).catch(()=>{}).finally(()=>$('pSave').disabled=false)};
 
 // ===== 設定 =====
 $('gear').onclick=()=>{const s=db.settings;$('sOut').value=s.expense.join('\n');$('sIn').value=s.income.join('\n');$('sWho').value=s.people.join('\n');$('setBox').style.display='flex'};
