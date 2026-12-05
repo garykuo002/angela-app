@@ -59,7 +59,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:7px 4px;b
 .vday.past{color:#999}
 .vrow{display:flex;gap:8px;align-items:center;background:#fff;border-radius:10px;padding:8px 10px;margin-bottom:6px;box-shadow:0 1px 2px rgba(0,0,0,.05)}
 .badge{font-size:12px;border-radius:6px;padding:3px 6px;white-space:nowrap;color:#fff}
-.b-YT長片{background:#d63031}.b-YT短1{background:#e17055}.b-IG短1{background:#a55eea}.b-IG短2{background:#8854d0}.b-會員影片{background:#f39c12}
+.b-YT長片{background:#d63031}.b-YT短1{background:#e17055}.b-IG短1{background:#a55eea}.b-IG短2{background:#8854d0}.b-其他{background:#8854d0}.b-會員影片{background:#f39c12}
 .vrow .nm{flex:0 0 auto;max-width:34%;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .vrow input{flex:1;font-size:14px;padding:7px;min-width:0}
 .vrow.done input{border-color:var(--in);background:#f0faf4}
@@ -140,7 +140,7 @@ nav button.on{color:var(--c);font-weight:bold}
     <input id="vName" placeholder="輸入影片名稱">
     <label style="display:flex;align-items:center;gap:8px;font-size:16px;color:#333"><input type="checkbox" id="vMember" style="width:auto;transform:scale(1.4)"> 這是會員影片（排在每月第二個週三）</label>
     <button class="big" id="vAdd">自動排進去</button>
-    <p class="hint">一般影片會排進下一個空的週三：週三 YT長片 → 週六 IG短1 → 下週三 IG短2 → 下週六 YT短1。排好後在右邊貼上影片連結即可。</p>
+    <p class="hint">一般影片會排進下一個空的週三：週三 YT長片 → 週六 IG短1 → 下週三 其他 → 下週六 YT短1。排好後在右邊貼上影片連結即可。</p>
   </div>
   <div class="row" style="margin-bottom:4px"><label style="display:flex;align-items:center;gap:8px;margin:0;font-size:15px"><input type="checkbox" id="vPast" style="width:auto"> 顯示過去的</label><a class="ib" id="vSheet" target="_blank" style="flex:0 0 auto;text-align:center">開試算表</a></div>
   <div class="seg" id="vSeg" style="margin:6px 0 8px"><button data-k="cal" class="on all">行事曆</button><button data-k="ord" class="all">⇅ 調整順序</button></div>
