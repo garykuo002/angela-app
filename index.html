@@ -357,7 +357,7 @@ function orderable(){ // 還沒上、4 個時段齊全的一般影片，依長�
 function renderOrder(){
   if(!order){orig=orderable();order=orig.slice()}
   const dirty=order.some((x,i)=>x.key!==orig[i].key);
-  $('oSave').style.display=dirty?'':'none';$('oReset').style.display=dirty?'':'none';
+  $('oSave').style.display=$('oReset').style.display=dirty?'block':'none';
   if(!order.length){$('vOrder').innerHTML='<div class="empty">目前沒有可以調整的影片</div>';return}
   $('vOrder').innerHTML='<div class="ord"><div class="dates">'+orig.map(o=>'<div>'+md(o.date)+'</div>').join('')+'</div><div class="cards" id="oCards">'+
     order.map((o,i)=>`<div class="oc" data-k="${esc(o.key)}"><div class="nm">${esc(o.name)}${o.key!==orig[i].key?'<small>原本 '+md(o.date)+'</small>':''}</div>
