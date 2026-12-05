@@ -77,6 +77,17 @@ nav button span{display:block;font-size:22px}
 .vrow.pick{outline:3px solid #f39c12;background:#fff8e6}
 #swapBar{display:none;position:sticky;top:calc(52px + env(safe-area-inset-top));z-index:4;background:#f39c12;color:#fff;border-radius:10px;padding:10px 12px;margin-bottom:8px;font-size:16px;align-items:center;gap:8px}
 #swapBar span{flex:1}
+.ord{display:flex;gap:8px}
+.ord .dates,.ord .cards{display:flex;flex-direction:column;gap:8px}
+.ord .dates div{height:58px;display:flex;align-items:center;font-weight:bold;color:var(--c);font-size:15px;white-space:nowrap}
+.ord .cards{flex:1;min-width:0}
+.oc{height:58px;display:flex;align-items:center;gap:8px;background:#fff;border-radius:12px;padding:0 6px 0 12px;box-shadow:0 1px 3px rgba(0,0,0,.1);user-select:none;-webkit-user-select:none}
+.oc .nm{flex:1;min-width:0;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.oc .nm small{display:block;font-size:12px;color:#e67e22}
+.oc .grip{font-size:26px;color:#999;padding:8px 10px;touch-action:none;cursor:grab}
+.oc.drag{position:relative;z-index:3;box-shadow:0 8px 20px rgba(0,0,0,.25);transform:scale(1.03);background:#fff8e6}
+.oc .ar{border:0;background:var(--c2);color:var(--c);border-radius:8px;width:34px;height:34px;font-size:16px}
+#oSave{display:none}
 nav button.on{color:var(--c);font-weight:bold}
 .ov{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:20;padding:16px}
 .ov .card{width:100%;max-width:420px;max-height:90vh;overflow:auto}
@@ -132,6 +143,12 @@ nav button.on{color:var(--c);font-weight:bold}
     <p class="hint">一般影片會排進下一個空的週三：週三 YT長片 → 週六 IG短1 → 下週三 IG短2 → 下週六 YT短1。排好後在右邊貼上影片連結即可。</p>
   </div>
   <div class="row" style="margin-bottom:4px"><label style="display:flex;align-items:center;gap:8px;margin:0;font-size:15px"><input type="checkbox" id="vPast" style="width:auto"> 顯示過去的</label><a class="ib" id="vSheet" target="_blank" style="flex:0 0 auto;text-align:center">開試算表</a></div>
+  <div class="seg" id="vSeg" style="margin:6px 0 8px"><button data-k="cal" class="on all">行事曆</button><button data-k="ord" class="all">⇅ 調整順序</button></div>
+  <div id="vOrderBox" style="display:none">
+    <p class="hint" style="margin:0 0 10px">按住右邊的 ☰ 上下拖曳（或按 ▲▼），左邊的週三日期不會動，影片會換到那一週。排好按「儲存順序」。只能調還沒上的一般影片。</p>
+    <div id="vOrder"></div>
+    <div class="row"><button class="big" id="oReset" style="background:#999">還原</button><button class="big" id="oSave">儲存順序</button></div>
+  </div>
   <div id="swapBar"><span id="swapTxt"></span><button class="ib" id="swapCancel">取消</button></div>
   <div id="vList"></div>
 </section>
@@ -329,8 +346,45 @@ $('vAdd').onclick=()=>{
 };
 $('vName').addEventListener('keydown',e=>{if(e.key==='Enter')$('vAdd').click()});
 $('vPast').onchange=renderVideo;
+// ----- 調整順序（拖曳）-----
+let vMode='cal',order=null,orig=null;
+$('vSeg').onclick=e=>{const k=e.target.dataset.k;if(!k)return;vMode=k;segSet($('vSeg'),k);order=null;renderVideo()};
+function orderable(){ // 還沒上、4 個時段齊全的一般影片，依長片日期排
+  const t=db.today,by={};db.videos.forEach(v=>(by[v.key]=by[v.key]||[]).push(v));
+  return Object.values(by).filter(g=>g.length===4&&g.some(v=>v.type==='YT長片'&&v.date>=t))
+    .map(g=>({key:g[0].key,name:g.find(v=>v.type==='YT長片').name,date:g.find(v=>v.type==='YT長片').date})).sort((a,b)=>a.date<b.date?-1:1);
+}
+function renderOrder(){
+  if(!order){orig=orderable();order=orig.slice()}
+  const dirty=order.some((x,i)=>x.key!==orig[i].key);
+  $('oSave').style.display=dirty?'':'none';$('oReset').style.display=dirty?'':'none';
+  if(!order.length){$('vOrder').innerHTML='<div class="empty">目前沒有可以調整的影片</div>';return}
+  $('vOrder').innerHTML='<div class="ord"><div class="dates">'+orig.map(o=>'<div>'+md(o.date)+'</div>').join('')+'</div><div class="cards" id="oCards">'+
+    order.map((o,i)=>`<div class="oc" data-k="${esc(o.key)}"><div class="nm">${esc(o.name)}${o.key!==orig[i].key?'<small>原本 '+md(o.date)+'</small>':''}</div>
+      <button class="ar" data-up="${i}">▲</button><button class="ar" data-dn="${i}">▼</button><span class="grip">☰</span></div>`).join('')+'</div></div>';
+}
+$('vOrder').addEventListener('click',e=>{const u=e.target.dataset.up,d=e.target.dataset.dn;const i=Number(u??d);if(u===undefined&&d===undefined)return;
+  const j=u!==undefined?i-1:i+1;if(j<0||j>=order.length)return;[order[i],order[j]]=[order[j],order[i]];renderOrder()});
+// 拖曳：按住 ☰ 移動，碰到別張卡片的中線就換位置
+let drag=null;
+$('vOrder').addEventListener('pointerdown',e=>{const g=e.target.closest('.grip');if(!g)return;e.preventDefault();
+  drag=g.closest('.oc');drag.classList.add('drag');drag.setPointerCapture(e.pointerId);drag._y=e.clientY;});
+$('vOrder').addEventListener('pointermove',e=>{if(!drag)return;e.preventDefault();
+  const box=$('oCards'),y=e.clientY;
+  if(y<90)scrollBy(0,-12);else if(y>innerHeight-110)scrollBy(0,12);
+  const others=[...box.children].filter(c=>c!==drag);
+  const before=others.find(c=>{const r=c.getBoundingClientRect();return y<r.top+r.height/2});
+  if(before){if(drag.nextSibling!==before)box.insertBefore(drag,before)}else if(box.lastChild!==drag)box.appendChild(drag);});
+function endDrag(){if(!drag)return;drag.classList.remove('drag');
+  const keys=[...$('oCards').children].map(c=>c.dataset.k);order=keys.map(k=>orig.find(o=>o.key===k));drag=null;renderOrder()}
+$('vOrder').addEventListener('pointerup',endDrag);$('vOrder').addEventListener('pointercancel',endDrag);
+$('oReset').onclick=()=>{order=null;renderOrder()};
+$('oSave').onclick=()=>{$('oSave').disabled=true;
+  call('reorderVideos',order.map(o=>o.key)).then(()=>{toast('順序已儲存 ✔');order=null;return reload()}).catch(()=>{}).finally(()=>$('oSave').disabled=false)};
 let swapKey='';
 function renderVideo(){
+  $('vOrderBox').style.display=vMode==='ord'?'':'none';$('vList').style.display=vMode==='ord'?'none':'';
+  if(vMode==='ord'){renderOrder();return}
   const t=db.today,d0=new Date(t);d0.setDate(d0.getDate()-((d0.getDay()+6)%7));const wk=ymd(d0); // 本週一
   const list=db.videos.concat((db.deals||[]).filter(d=>d.live).map(d=>({id:'',date:d.live,type:'合作上線',name:d.brand,link:'',deal:1}))).filter(v=>$('vPast').checked||v.date>=wk);
   const days={};list.forEach(v=>(days[v.date]=days[v.date]||[]).push(v));
@@ -338,7 +392,6 @@ function renderVideo(){
     `<div class="vrow ${v.link?'done':''} ${swapKey&&v.key===swapKey&&(v.type==='YT長片'||v.type==='會員影片')?'pick':''}"><span class="badge b-${esc(v.type)}">${esc(v.type)}</span><span class="nm">${esc(v.name)}</span>
      ${v.deal?'<span style="flex:1"></span>':`<input data-link="${esc(v.id)}" value="${esc(v.link)}" placeholder="貼上影片連結">`}
      ${/^https?:/.test(v.link)?`<a class="ib" href="${esc(v.link)}" target="_blank">▶</a>`:''}
-     ${(v.type==='YT長片'||v.type==='會員影片')&&v.date>=t?`<button class="ib" data-swap="${esc(v.key)}" title="跟另一支對調">⇅</button>`:''}
      ${v.type==='YT長片'||v.type==='會員影片'?`<button class="ib" data-vdel="${esc(v.key)}" style="background:#fbeaea;color:#c0392b">🗑</button>`:''}</div>`).join('')).join('')
     ||'<div class="empty">還沒有排程，在上面輸入影片名稱</div>';
 }
