@@ -61,6 +61,8 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:7px 4px;b
 .badge{font-size:12px;border-radius:6px;padding:3px 6px;white-space:nowrap;color:#fff}
 .b-YT長片{background:#d63031}.b-YT短1{background:#e17055}.b-IG短1{background:#a55eea}.b-IG短2{background:#8854d0}.b-其他{background:#8854d0}.b-會員影片{background:#f39c12}
 .vrow .nm{flex:0 0 auto;max-width:34%;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vrow .nm.ed{border:0;background:none;padding:8px 0;font-family:inherit;color:inherit;text-align:left;cursor:pointer;display:flex;align-items:center;max-width:42%;white-space:normal;word-break:break-word}
+.vrow .nm.ed i{font-style:normal;font-size:12px;margin-left:4px;flex:none;opacity:.7}
 .vrow input{flex:1;font-size:14px;padding:7px;min-width:0}
 .vrow.done input{border-color:var(--in);background:#f0faf4}
 .hint{color:#888;font-size:14px;margin:6px 0 0}
@@ -389,7 +391,7 @@ function renderVideo(){
   const list=db.videos.concat((db.deals||[]).filter(d=>d.live).map(d=>({id:'',date:d.live,type:'合作上線',name:d.brand,link:'',deal:1}))).filter(v=>$('vPast').checked||v.date>=wk);
   const days={};list.forEach(v=>(days[v.date]=days[v.date]||[]).push(v));
   $('vList').innerHTML=Object.keys(days).sort().map(d=>`<div class="vday ${d<t?'past':''}">${md(d)}${d===t?'　← 今天':''}</div>`+days[d].map(v=>
-    `<div class="vrow ${v.link?'done':''} ${swapKey&&v.key===swapKey&&(v.type==='YT長片'||v.type==='會員影片')?'pick':''}"><span class="badge b-${esc(v.type)}">${esc(v.type)}</span><span class="nm">${esc(v.name)}</span>
+    `<div class="vrow ${v.link?'done':''} ${swapKey&&v.key===swapKey&&(v.type==='YT長片'||v.type==='會員影片')?'pick':''}"><span class="badge b-${esc(v.type)}">${esc(v.type)}</span>${v.deal?`<span class="nm">${esc(v.name)}</span>`:`<button type="button" class="nm ed" data-vname="${esc(v.id)}">${esc(v.name)||"（未命名）"}<i>✏️</i></button>`}
      ${v.deal?'<span style="flex:1"></span>':`<input data-link="${esc(v.id)}" value="${esc(v.link)}" placeholder="貼上影片連結">`}
      ${/^https?:/.test(v.link)?`<a class="ib" href="${esc(v.link)}" target="_blank">▶</a>`:''}
      ${v.type==='YT長片'||v.type==='會員影片'?`<button class="ib" data-vdel="${esc(v.key)}" style="background:#fbeaea;color:#c0392b">🗑</button>`:''}</div>`).join('')).join('')
@@ -397,6 +399,15 @@ function renderVideo(){
 }
 $('vList').addEventListener('change',e=>{const id=e.target.dataset.link;if(!id)return;const v=db.videos.find(x=>x.id===id);const val=e.target.value.trim();
   call('setVideoField',id,'link',val).then(()=>{if(v)v.link=val;toast('連結已存 ✔');renderVideo()}).catch(()=>{})});
+// 改影片名稱：同一支影片（同代號）的所有時段一起改
+$('vList').addEventListener('click',async e=>{const b=e.target.closest('[data-vname]');if(!b)return;const v=db.videos.find(x=>x.id===b.dataset.vname);if(!v)return;
+  const rows=v.key?db.videos.filter(x=>x.key===v.key):[v];
+  const ans=prompt('修改影片名稱'+(rows.length>1?`（這支影片的 ${rows.length} 個時段會一起改）`:''),v.name);if(ans===null)return;
+  const name=ans.trim();if(!name){toast('名稱不能空白',true);return}
+  if(rows.every(x=>x.name===name))return;
+  toast('儲存中…');
+  try{for(const x of rows)await call('setVideoField',x.id,'name',name);if(order)order.forEach(o=>{if(o.key===v.key)o.name=name});toast('名稱已改 ✔')}catch(err){}
+  return reload()});
 $('swapCancel').onclick=()=>{swapKey='';$('swapBar').style.display='none';renderVideo()};
 $('vList').addEventListener('click',e=>{const sk=e.target.dataset.swap;if(!sk)return;
   const nameOf=k=>(db.videos.find(v=>v.key===k&&(v.type==='YT長片'||v.type==='會員影片'))||{}).name;
