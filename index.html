@@ -27,6 +27,7 @@ h2{font-size:17px;margin:0 0 10px;color:var(--c)}
 label{display:block;font-size:14px;color:#666;margin:10px 0 4px}
 input,select,textarea{width:100%;font-size:17px;padding:10px;border:1.5px solid #ccc;border-radius:10px;background:#fff;font-family:inherit}
 input:focus,select:focus,textarea:focus{outline:0;border-color:var(--c)}
+input[type=date]{-webkit-appearance:none;appearance:none;min-width:0;max-width:100%;min-height:46px}
 .row{display:flex;gap:10px}.row>*{flex:1;min-width:0}
 .seg{display:flex;background:#eee;border-radius:12px;padding:4px;gap:4px}
 .seg button{flex:1;border:0;border-radius:9px;padding:10px;font-size:17px;background:transparent;color:#555}
@@ -104,11 +105,12 @@ nav button.on{color:var(--c);font-weight:bold}
 <!-- 記一筆 -->
 <section id="add" class="on">
   <div class="card">
+    <label style="margin-top:0">經手人</label><select id="fWho" style="margin-bottom:12px"></select>
     <div class="seg" id="kindSeg"><button data-k="支出" class="on out">支出</button><button data-k="收入" class="in">收入</button></div>
     <div class="row"><div><label>日期</label><input type="date" id="fDate"></div><div><label>金額</label><input id="fAmt" class="amt" inputmode="decimal" placeholder="0"></div></div>
     <label>分類</label><div class="chips" id="catChips"></div>
     <label>說明（哪一間公司、什麼東西）</label><input id="fDesc" placeholder="例：○○品牌 業配 / 高鐵台北-台中">
-    <div class="row"><div><label>經手人</label><select id="fWho"></select></div><div><label>單據</label><select id="fDoc"><option>發票</option><option>收據</option><option>無單據</option></select></div></div>
+    <label>單據</label><select id="fDoc"><option>發票</option><option>收據</option><option>無單據</option></select>
     <label>發票號碼／統一編號（有就填）</label><input id="fDocNo" placeholder="例：AB-12345678 / 統編 12345678">
     <label>發票或收據照片</label>
     <input type="file" id="fPhoto" accept="image/*,application/pdf">
