@@ -18,6 +18,7 @@
 body{margin:0;font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;background:var(--bg);color:#222;font-size:17px;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 header{background:var(--c);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:5}
 header h1{font-size:20px;margin:0;flex:1}
+header #taxId{display:block;background:none;padding:3px 0 0;font-size:15px;font-weight:normal;font-family:inherit;white-space:nowrap}
 #status{font-size:13px;opacity:.85}
 header button{background:rgba(255,255,255,.18);color:#fff;border:0;border-radius:8px;padding:6px 10px;font-size:15px}
 main{max-width:720px;margin:0 auto;padding:12px}
@@ -78,7 +79,7 @@ nav button span{display:block;font-size:22px}
 .deal .btns{display:flex;gap:8px;flex-wrap:wrap}
 .b-合作上線{background:#0984e3}
 .vrow.pick{outline:3px solid #f39c12;background:#fff8e6}
-#swapBar{display:none;position:sticky;top:calc(52px + env(safe-area-inset-top));z-index:4;background:#f39c12;color:#fff;border-radius:10px;padding:10px 12px;margin-bottom:8px;font-size:16px;align-items:center;gap:8px}
+#swapBar{display:none;position:sticky;top:calc(66px + env(safe-area-inset-top));z-index:4;background:#f39c12;color:#fff;border-radius:10px;padding:10px 12px;margin-bottom:8px;font-size:16px;align-items:center;gap:8px}
 #swapBar span{flex:1}
 .ord{display:flex;gap:8px}
 .ord .dates,.ord .cards{display:flex;flex-direction:column;gap:8px}
@@ -100,7 +101,7 @@ nav button.on{color:var(--c);font-weight:bold}
 </style>
 </head>
 <body>
-<header><h1>瀚靖工作室</h1><span id="status">連線中…</span><button id="refresh">🔄</button><button id="gear">⚙</button></header>
+<header><h1>瀚靖工作室<button id="taxId">統編 <b>61088050</b> 📋</button></h1><span id="status">連線中…</span><button id="refresh">🔄</button><button id="gear">⚙</button></header>
 <main>
 <!-- 記一筆 -->
 <section id="add" class="on">
@@ -220,6 +221,9 @@ function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
 let pin=lsGet('ang_pin')||'',needPin=false,pending=0;
 let db={settings:{income:[],expense:[],people:[]},entries:[],videos:[],deals:[],today:ymd(new Date()),url:'#'};
 let toastT;
+$('taxId').onclick=async()=>{const n='61088050';let ok=true;
+  try{await navigator.clipboard.writeText(n)}catch(e){ok=false}
+  toast('統編 '+n+(ok?' 已複製':''))};
 function toast(m,err){const t=$('toast');t.textContent=m;t.className=err?'err':'';t.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>t.style.display='none',err?3000:1600)}
 function setStatus(){$('status').textContent=pending?'⏳ 處理中…':'✔ 已同步'}
 function call(fn,...args){
