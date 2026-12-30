@@ -110,6 +110,9 @@ nav button span{display:block;font-size:22px}
 .bk.off .h,.bk.off .d,.bk.off select{opacity:.5}.bk small{color:#b9770e;font-size:14px;display:block}
 #bankBox{padding:0}#bankBox .card{max-width:720px;height:100%;max-height:none;border-radius:0;margin:0;display:flex;flex-direction:column;overflow:hidden;padding-top:calc(14px + env(safe-area-inset-top));padding-bottom:calc(14px + env(safe-area-inset-bottom))}
 #bkList{flex:1;overflow:auto;border-top:1px solid #ddd;margin-top:8px}
+.av{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #eee}.av input{flex:none;width:24px;height:24px;accent-color:var(--c)}.av .l{flex:1;min-width:0;font-size:15px}.av .l small{display:block;color:#888;font-size:13px}
+.avh{display:flex;justify-content:space-between;font-size:18px;font-weight:bold;color:var(--c);margin-top:16px}
+#avMore summary{color:var(--c);padding:12px 0 4px;font-size:15px}
 nav button.on{color:var(--c);font-weight:bold}
 .ov{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:20;padding:16px}
 .ov .card{width:100%;max-width:420px;max-height:90vh;overflow:auto}
@@ -140,6 +143,7 @@ nav button.on{color:var(--c);font-weight:bold}
 </section>
 <!-- 明細 -->
 <section id="list">
+  <div class="card" id="advCard"></div>
   <div class="mbar"><button id="lPrev">◀</button><div class="t" id="lMonth"></div><button id="lNext">▶</button></div>
   <div class="seg" id="lSeg" style="margin-bottom:10px"><button data-k="" class="on all">全部</button><button data-k="支出" class="out">支出</button><button data-k="收入" class="in">收入</button></div>
   <button class="big" id="bankBtn" style="margin:0 0 10px;background:var(--c2);color:var(--c);font-size:17px;padding:11px">🏦 匯入銀行明細</button>
@@ -218,6 +222,11 @@ nav button.on{color:var(--c);font-weight:bold}
 <div class="ov" id="covBox"><div class="card"><h2 id="covTitle"></h2><img id="covImg" alt="影片封面"><p class="hint" id="covHint"></p>
   <div class="row" style="margin-top:8px"><button class="ib" id="covChange" style="padding:12px">🖼 換一張</button><a class="ib" id="covDrive" target="_blank" style="padding:12px;text-align:center">開雲端硬碟</a></div>
   <div class="row" style="margin-top:8px"><button class="ib" id="covDel" style="padding:12px;background:#fbeaea;color:#c0392b">移除封面</button><button class="ib" id="covClose" style="padding:12px">關閉</button></div></div></div>
+<div class="ov" id="advBox"><div class="card"><h2>代墊結算</h2><p class="hint" style="margin-top:0">先用銀行把錢轉給他們，再按最下面的結算。不想這次結的可以取消勾選。</p>
+  <label>轉帳日期</label><input type="date" id="avDate">
+  <div id="avList"></div>
+  <div class="row"><button class="big" id="avCancel" style="background:#999">關閉</button><button class="big" id="avSave" style="flex:2"></button></div>
+  <div id="avMore"></div></div></div>
 <div class="ov" id="bankBox"><div class="card"><h2>匯入銀行明細</h2><div id="bkInfo" style="font-size:15px;line-height:1.7"></div>
   <div class="row" style="margin-top:8px"><button class="ib" id="bkAll" style="padding:10px">全部勾選</button><button class="ib" id="bkNone" style="padding:10px">全部取消</button></div>
   <div id="bkList"></div>
@@ -277,6 +286,7 @@ function call(fn,...args){
     .then(r=>r.json()).then(r=>{if(!r.ok)throw new Error(r.error);return r.data})
     .then(d=>{pending--;setStatus();return d},e=>{pending--;setStatus();const m=String(e&&e.message||e);
       if(m==='PIN')askPin();else if(m==='LOCKED')toast('密碼錯太多次，請 10 分鐘後再試',true);
+      else if(m==='CHANGED'){toast('資料剛剛有變動，已重新整理，請再試一次',true);setTimeout(reload,50)}
       else if(m==='NOSLOT')toast('找不到空的時段',true);else if(m==='NOSWAP')toast('這兩支的時段不一樣（例如一般影片和會員影片），不能對調',true);else toast('失敗了，請檢查網路後再試一次',true);throw e});
 }
 function askPin(){needPin=true;$('pinBox').style.display='flex';$('pinIn').value='';setTimeout(()=>$('pinIn').focus(),50)}
@@ -339,13 +349,44 @@ let lYm=ymd(new Date()).slice(0,7),lKind='';
 function shiftYm(ym,n){let [y,m]=ym.split('-').map(Number);m+=n;while(m<1){m+=12;y--}while(m>12){m-=12;y++}return y+'-'+String(m).padStart(2,'0')}
 $('lPrev').onclick=()=>{lYm=shiftYm(lYm,-1);renderList()};$('lNext').onclick=()=>{lYm=shiftYm(lYm,1);renderList()};
 $('lSeg').onclick=e=>{const k=e.target.dataset.k;if(k===undefined)return;lKind=k;segSet($('lSeg'),k);renderList()};
+// ===== 代墊：手動記的支出、有填經手人、還沒結算的，就是代墊 =====
+const isAdv=e=>e.kind==='支出'&&!e.bank&&e.who&&!e.settle;
+function advBy(){const o={};db.settings.people.forEach(p=>o[p]=[]);db.entries.filter(isAdv).forEach(e=>(o[e.who]=o[e.who]||[]).push(e));return o}
+const sumAmt=a=>Math.round(a.reduce((s,e)=>s+e.amt,0)*100)/100;
+function renderAdv(){const o=advBy();
+  $('advCard').innerHTML='<h2>目前代墊（還沒還的）</h2><div class="tiles" style="grid-template-columns:repeat(2,1fr)">'+Object.entries(o).map(([w,a])=>`<div class="tile" style="background:var(--c2)"><small>${esc(w)}・${a.length} 筆</small><b>${fmt(sumAmt(a))}</b></div>`).join('')+'</div><button class="big" id="advOpen" style="font-size:17px;padding:11px;margin-top:10px">結算</button>'}
+$('advCard').onclick=e=>{if(e.target.id!=='advOpen')return;if(!(db.plan>=6)){toast('結算要先重新部署後台才能用',true);return}$('avDate').value=ymd(new Date());avOff.clear();openAdv()};
+const avOff=new Set();
+function openAdv(){const o=advBy(),line=(e,x)=>`<div class="l">${esc(e.desc||e.cat)}<small>${md(e.date)}・${esc(e.cat)}</small></div><b>${fmt(e.amt)}</b>${x}`;
+  $('avList').innerHTML=Object.entries(o).filter(([,a])=>a.length).map(([w,a])=>`<div class="avh"><span>${esc(w)}</span><span data-sum="${esc(w)}"></span></div>`+a.slice().sort((x,y)=>x.date<y.date?-1:1).map(e=>
+    `<div class="av"><input type="checkbox" data-av="${esc(e.id)}" ${avOff.has(e.id)?'':'checked'} aria-label="結算這筆">${line(e,`<button class="ib" data-co="${esc(e.id)}">公司付的</button>`)}</div>`).join('')).join('')||'<div class="empty">目前沒有代墊 👍</div>';
+  const co=db.entries.filter(e=>e.settle==='公司付的'),st=(db.settles||[]).slice().sort((a,b)=>a.date<b.date?1:-1);
+  $('avMore').innerHTML=(st.length?'<details><summary>結算紀錄（'+st.length+'）</summary>'+st.map(s=>{const hit=db.entries.some(e=>e.kind==='不計'&&e.settle===s.id);
+      return `<div class="av"><div class="l">${esc(s.who)}<small>${md(s.date)}・${s.n} 筆${hit?'・✔ 銀行明細已對到':''}</small></div><b>${fmt(s.amt)}</b><button class="ib" data-un="${esc(s.id)}">取消結算</button></div>`}).join('')+'</details>':'')+
+    (co.length?'<details><summary>標成「公司付的」（'+co.length+'）</summary>'+co.map(e=>`<div class="av">${line(e,`<button class="ib" data-back="${esc(e.id)}">改回代墊</button>`)}</div>`).join('')+'</details>':'');
+  avSum();$('advBox').style.display='flex'}
+function avPick(){return Object.entries(advBy()).map(([who,a])=>({who,list:a.filter(e=>!avOff.has(e.id))})).filter(g=>g.list.length)}
+function avSum(){const g=avPick();$('avList').querySelectorAll('[data-sum]').forEach(x=>{const h=g.find(y=>y.who===x.dataset.sum);x.textContent=fmt(h?sumAmt(h.list):0)});
+  $('avSave').textContent=g.length?'已轉帳，結算歸零':'沒有要結算的';$('avSave').disabled=!g.length}
+$('avList').onchange=e=>{const id=e.target.dataset.av;if(!id)return;e.target.checked?avOff.delete(id):avOff.add(id);avSum()};
+$('avList').onclick=$('avMore').onclick=e=>{const {co,back,un}=e.target.dataset;
+  const run=(p,m)=>{e.target.disabled=true;p.then(()=>reload()).then(()=>{toast(m);openAdv()}).catch(()=>{e.target.disabled=false})};
+  if(co)run(call('setAdvance',co,false),'已改成公司付的，不算代墊');
+  else if(back)run(call('setAdvance',back,true),'已改回代墊');
+  else if(un&&confirm('取消這次結算？那幾筆會變回還沒還的代墊。'))run(call('unsettle',un),'已取消結算')};
+$('avCancel').onclick=()=>$('advBox').style.display='none';
+$('avSave').onclick=()=>{const g=avPick(),date=$('avDate').value;if(!date){toast('請填轉帳日期',true);return}
+  if(!confirm('確定已經轉帳了嗎？\n'+g.map(x=>x.who+'：'+fmt(sumAmt(x.list))).join('\n')))return;
+  $('avSave').disabled=true;$('avSave').textContent='結算中…';
+  call('settle',date,g.map(x=>({who:x.who,ids:x.list.map(e=>e.id)}))).then(()=>{$('advBox').style.display='none';toast('已結算 ✔');return reload()}).catch(()=>{}).finally(avSum)};
 function renderList(){
+  renderAdv();
   const [y,m]=lYm.split('-');$('lMonth').textContent=y+' 年 '+Number(m)+' 月';
   const it=db.entries.filter(e=>e.date.startsWith(lYm)&&(!lKind||e.kind===lKind)).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
   $('lItems').innerHTML=it.map(e=>`<div class="item"><div class="l"><b>${esc(e.cat)}</b> <span class="hint">${md(e.date)}</span>
-    <small>${esc([e.desc,e.who,e.doc&&e.doc!=='無單據'?e.doc+(e.docNo?' '+e.docNo:''):'',e.note].filter(Boolean).join('・'))||'&nbsp;'}</small></div>
+    <small>${esc([e.desc,e.who,e.settle&&e.kind==='支出'?(e.settle==='公司付的'?'公司付的':'代墊已還'):'',e.kind==='不計'?'不算收支':'',e.doc&&e.doc!=='無單據'?e.doc+(e.docNo?' '+e.docNo:''):'',e.note].filter(Boolean).join('・'))||'&nbsp;'}</small></div>
     ${e.photo?`<a class="ib" href="${esc(e.photo)}" target="_blank">📎看</a>`:(e.id&&e.kind==='支出'&&(e.doc!=='無單據'||e.bank)?`<button class="ib" data-att="${esc(e.id)}">＋照片</button>`:'')}
-    <div class="a ${e.kind==='收入'?'in':'out'}">${e.kind==='收入'?'+':'-'}${fmt(e.amt)}</div>
+    <div class="a ${e.kind==='收入'?'in':e.kind==='不計'?'':'out'}" ${e.kind==='不計'?'style="color:#999"':''}>${e.kind==='收入'?'+':e.kind==='不計'?'':'-'}${fmt(e.amt)}</div>
     ${e.id?`<button class="ib" data-del="${esc(e.id)}" style="background:#fbeaea;color:#c0392b">🗑</button>`:''}</div>`).join('')||'<div class="empty">這個月還沒有紀錄</div>';
 }
 let attachId='';
@@ -483,25 +524,32 @@ const BANK_WORDS={支出:[[/手續費|匯費|跨行費|稅|規費|健保|勞保|
   收入:[[/GOOGLE|ADSENSE|YOUTUBE/i,/廣告|YouTube/i],[/講座|課程|演講|鐘點/,/講座|課程/],[/會員/,/會員/]]};
 const bankNorm=s=>String(s||'').replace(/^銀行匯入[：:]?/,'').replace(/\s/g,'');
 function bankGuess(k,desc){const cats=k==='收入'?db.settings.income:db.settings.expense,n=bankNorm(desc);
-  const old=n&&db.entries.slice().reverse().find(e=>e.bank&&e.kind===k&&!e.dealId&&bankNorm(e.note)===n);
+  const old=n&&db.entries.slice().reverse().find(e=>e.bank&&(e.kind===k||e.cat===SELF)&&!e.dealId&&bankNorm(e.note)===n);
+  if(old&&old.kind==='不計')return {cat:'x:'+SELF,sure:true,desc:old.desc,old:true};
   if(old&&cats.includes(old.cat))return {cat:old.cat,sure:true,desc:old.desc,old:true};
   for(const [w,c] of BANK_WORDS[k])if(w.test(desc)){const hit=cats.find(x=>c.test(x));if(hit)return {cat:hit,sure:true}}
   return {cat:cats.find(x=>x.startsWith('其他'))||cats[cats.length-1]||'其他',sure:false}}
+const SELF='自己帳戶互轉',offCats=k=>(k==='支出'?[...new Set(db.settings.people.concat((db.settles||[]).map(s=>s.who)))].map(p=>'還代墊款 '+p):[]).concat(SELF);
 let bank=null;
-$('bankBtn').onclick=()=>{if(!(db.plan>=5)){toast('匯入銀行明細要先重新部署後台才能用',true);return}$('bankIn').value='';$('bankIn').click()};
+$('bankBtn').onclick=()=>{if(!(db.plan>=6)){toast('匯入銀行明細要先重新部署後台才能用',true);return}$('bankIn').value='';$('bankIn').click()};
 $('bankIn').onchange=async()=>{const f=$('bankIn').files[0];if(!f)return;toast('讀取中…');
   try{openBank(parseBank(await bankSheets(f)))}catch(e){toast(e.message||'這個檔案讀不出來',true)}};
 function openBank(p){
-  const done=new Set(db.entries.map(e=>e.bank).filter(Boolean)),old=p.list.filter(x=>done.has(x.key)).length,used=new Set();
+  const done=new Set(db.entries.map(e=>e.bank).filter(Boolean)),old=p.list.filter(x=>done.has(x.key)).length,used=new Set(),paid=new Set(db.entries.filter(e=>e.kind==='不計'&&e.settle).map(e=>e.settle)),adv=advBy();
   const deal=amt=>db.deals.filter(d=>d.price>d.paid&&d.price-d.paid-amt>=0&&d.price-d.paid-amt<=30);
   const list=p.list.filter(x=>!done.has(x.key)).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0).map(x=>{
     const kind=x.val>0?'收入':'支出',amt=Math.abs(x.val),g=bankGuess(kind,x.desc),r={date:x.date,kind,amt,raw:x.desc,desc:g.desc||x.desc.replace(/^(行動|網路|網銀|ATM)?[跨自]行?轉(帳|出|入)?\s+(?=[^…\d])/,''),cat:g.cat,sure:g.sure,bank:x.key,on:true,why:''};
-    const near=db.entries.filter(e=>!e.bank&&!used.has(e.id)&&e.kind===kind&&e.amt===amt&&Math.abs(new Date(e.date)-new Date(x.date))<=7*864e5).sort((a,b)=>Math.abs(new Date(a.date)-new Date(x.date))-Math.abs(new Date(b.date)-new Date(x.date)))[0];
-    if(near){used.add(near.id);r.on=false;r.why='可能記過了：'+md(near.date)+' '+(near.desc||near.cat)}
+    // 轉給代墊的人：金額和某次結算（或目前代墊總額）相符，可多出 30 元內的手續費
+    const st=kind==='支出'&&(db.settles||[]).filter(s=>!paid.has(s.id)&&amt-s.amt>=0&&amt-s.amt<=30&&Math.abs(new Date(s.date)-new Date(x.date))<=14*864e5).sort((a,b)=>b.amt-a.amt||Math.abs(new Date(a.date)-new Date(x.date))-Math.abs(new Date(b.date)-new Date(x.date)))[0];
+    const wait=kind==='支出'&&!st&&/轉/.test(x.desc)&&Object.keys(adv).find(w=>adv[w].length>1&&sumAmt(adv[w])===amt);
+    const near=!st&&!wait&&db.entries.filter(e=>!e.bank&&!used.has(e.id)&&e.kind===kind&&e.amt===amt&&Math.abs(new Date(e.date)-new Date(x.date))<=7*864e5).sort((a,b)=>Math.abs(new Date(a.date)-new Date(x.date))-Math.abs(new Date(b.date)-new Date(x.date)))[0];
+    if(st){paid.add(st.id);r.cat='x:還代墊款 '+st.who;r.sure=true;r.settle=st;r.why='和 '+md(st.date)+' 結算給 '+st.who+' 的 '+fmt(st.amt)+' 相符，不會再算一次支出'+(amt>st.amt?'；多的 '+fmt(amt-st.amt)+' 元會記成手續費':'')}
+    else if(wait){r.cat='x:還代墊款 '+wait;r.sure=true;r.why='和 '+wait+' 目前的代墊總額相符，不會算成支出。記得到「結算」按歸零'}
+    else if(near){used.add(near.id);r.on=false;r.why='可能記過了：'+md(near.date)+' '+(near.desc||near.cat)}
     else if(x.unsure){r.on=false;r.why='看不出是收入還是支出，請自己記這筆'}
     else if(kind==='支出'&&/提款|提現|現金提|ATM提/i.test(x.desc)){r.on=false;r.why='領現金，花掉時再記就好，避免重複算'}
     else if(kind==='支出'&&/信用卡|卡費/.test(x.desc)){r.on=false;r.why='繳卡費，刷卡已經逐筆記過的話不用匯入'}
-    else if(/自轉|自行轉/.test(x.desc)&&!g.old&&!(kind==='收入'&&deal(amt).length===1)){r.on=false;r.why='同銀行轉帳：如果是自己帳戶轉來轉去，就不要匯入；是客人付款或花費再打勾'}
+    else if(/自轉|自行轉/.test(x.desc)&&!g.old&&!(kind==='收入'&&deal(amt).length===1)){r.on=false;r.cat='x:'+SELF;r.sure=true;r.why='同銀行轉帳：是自己的錢轉來轉去就直接打勾（不算收支，下次會記得）；是客人付款或花費，請改分類再打勾'}
     else if(kind==='收入'){const d=deal(amt);
       if(d.length===1){r.cat='deal:'+d[0].id;r.sure=true;r.why='金額和這個合作的未收款相符，請確認'}}
     return r});
@@ -512,10 +560,10 @@ function openBank(p){
   const deals=db.deals.filter(d=>d.price>d.paid);
   $('bkList').innerHTML=list.map((r,i)=>{const cats=r.kind==='收入'?db.settings.income:db.settings.expense;
     return `<div class="bk ${r.on?'':'off'}" data-i="${i}"><input type="checkbox" ${r.on?'checked':''} aria-label="匯入這筆"><div class="m"><div class="h"><span>${md(r.date)}</span><b class="a ${r.kind==='收入'?'in':'out'}">${r.kind==='收入'?'+':'-'}${r.amt.toLocaleString('en-US')}</b></div>
-    <input class="d" value="${esc(r.desc)}" placeholder="說明"><select class="${r.sure?'':'guess'}">${[...new Set(cats.concat(r.cat.startsWith('deal:')?[]:[r.cat]))].map(c=>`<option ${c===r.cat?'selected':''}>${esc(c)}</option>`).join('')}${r.kind==='收入'&&deals.length?'<optgroup label="合作收款">'+deals.map(d=>`<option value="deal:${esc(d.id)}" ${r.cat==='deal:'+d.id?'selected':''}>收款：${esc(d.brand)}（未收 ${fmt(d.price-d.paid)}）</option>`).join('')+'</optgroup>':''}</select>
+    <input class="d" value="${esc(r.desc)}" placeholder="說明"><select class="${r.sure?'':'guess'}">${[...new Set(cats.concat(/^(deal|x):/.test(r.cat)?[]:[r.cat]))].map(c=>`<option ${c===r.cat?'selected':''}>${esc(c)}</option>`).join('')}${r.kind==='收入'&&deals.length?'<optgroup label="合作收款">'+deals.map(d=>`<option value="deal:${esc(d.id)}" ${r.cat==='deal:'+d.id?'selected':''}>收款：${esc(d.brand)}（未收 ${fmt(d.price-d.paid)}）</option>`).join('')+'</optgroup>':''}<optgroup label="${r.kind==='收入'?'不算收入':'不算支出'}">${offCats(r.kind).map(c=>`<option value="x:${esc(c)}" ${r.cat==='x:'+c?'selected':''}>${esc(c)}</option>`).join('')}</optgroup></select>
     ${r.why?'<small>'+esc(r.why)+'</small>':''}</div></div>`}).join('');
   bankSum();$('bankBox').style.display='flex';$('bkList').scrollTop=0}
-function bankSum(){const on=bank.filter(r=>r.on),s=k=>on.filter(r=>r.kind===k).reduce((a,r)=>a+r.amt,0);
+function bankSum(){const on=bank.filter(r=>r.on),s=k=>on.filter(r=>r.kind===k&&!r.cat.startsWith('x:')).reduce((a,r)=>a+r.amt,0);
   $('bkSum').innerHTML='共 '+bank.length+' 筆，勾選 <b>'+on.length+'</b> 筆：收入 <b style="color:var(--in)">'+fmt(s('收入'))+'</b>，支出 <b style="color:var(--out)">'+fmt(s('支出'))+'</b>';
   $('bkSave').textContent='匯入 '+on.length+' 筆';$('bkSave').disabled=!on.length}
 $('bkList').onchange=e=>{const b=e.target.closest('.bk');if(!b)return;const r=bank[b.dataset.i],t=e.target;
@@ -526,7 +574,10 @@ function bankSet(on){bank.forEach(r=>r.on=on);$('bkList').querySelectorAll('.bk'
 $('bkAll').onclick=()=>bankSet(true);$('bkNone').onclick=()=>bankSet(false);
 $('bkCancel').onclick=()=>{$('bankBox').style.display='none';bank=null};
 $('bkSave').onclick=()=>{
-  const list=bank.filter(r=>r.on).map(r=>{const d=r.cat.startsWith('deal:')&&db.deals.find(d=>'deal:'+d.id===r.cat);
+  const list=bank.filter(r=>r.on).flatMap(r=>{const d=r.cat.startsWith('deal:')&&db.deals.find(d=>'deal:'+d.id===r.cat);
+    if(r.cat.startsWith('x:')){const c=r.cat.slice(2),s=r.settle&&c==='還代墊款 '+r.settle.who?r.settle:null,b={date:r.date,kind:'不計',amt:s?s.amt:r.amt,bank:r.bank,note:'銀行匯入'+(r.raw?'：'+r.raw:''),cat:c,desc:r.desc.trim(),settle:s?s.id:''};
+      const fee=s?Math.round((r.amt-s.amt)*100)/100:0,fc=db.settings.expense;
+      return fee>0?[b,{date:r.date,kind:'支出',amt:fee,bank:r.bank+'f',note:'銀行匯入：轉帳手續費',cat:fc.find(x=>/稅|規費/.test(x))||fc[fc.length-1]||'其他',desc:'轉帳手續費'}]:[b]}
     return {date:r.date,kind:r.kind,amt:r.amt,bank:r.bank,note:'銀行匯入'+(r.raw?'：'+r.raw:''),cat:d?(db.settings.income.includes('業配合作')?'業配合作':db.settings.income[0]||'業配合作'):r.cat,desc:d?d.brand:r.desc.trim(),dealId:d?d.id:''}});
   $('bkSave').disabled=$('bkCancel').disabled=true;$('bkSave').textContent='匯入中…';
   call('addEntries',list).then(r=>{$('bankBox').style.display='none';bank=null;lYm=list[list.length-1].date.slice(0,7);lKind='';segSet($('lSeg'),'');
