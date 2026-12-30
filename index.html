@@ -72,7 +72,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:7px 4px;b
 #covImg{display:block;max-width:100%;max-height:60vh;margin:0 auto 10px;border-radius:8px}
 .vnbody textarea{display:block;min-height:80px;line-height:1.6;resize:none;overflow:hidden}
 .vnbody .row{margin-top:8px}.vnbody .row button{padding:11px 8px;font-size:16px}
-.badge{font-size:12px;border-radius:6px;padding:3px 6px;white-space:nowrap;color:#fff}
+.badge{font-size:12px;border-radius:6px;padding:3px 6px;white-space:nowrap;color:#fff;background:#636e72}
 .b-YT長片{background:#d63031}.b-YT短1,.b-IG短1{background:#e17055}.b-業配{background:#1f8a4c}.b-演講{background:#0b8793}.b-IG短2{background:#8854d0}.b-其他{background:#8854d0}.b-會員影片{background:#f39c12}
 .vrow .nm{flex:0 0 auto;max-width:34%;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .vrow .nm.ed{border:0;background:none;padding:8px 0;font-family:inherit;color:inherit;text-align:left;cursor:pointer;display:flex;align-items:center;max-width:42%;white-space:normal;word-break:break-word}
@@ -167,7 +167,7 @@ nav button.on{color:var(--c);font-weight:bold}
     <div class="row"><button class="big" id="oReset" style="background:#999">還原</button><button class="big" id="oSave">儲存順序</button></div>
   </div>
   <div id="swapBar"><span id="swapTxt"></span><button class="ib" id="swapCancel">取消</button></div>
-  <button class="big" id="iNew" style="margin:0 0 4px;background:var(--c2);color:var(--c);font-size:17px;padding:11px">＋ 新增其他／業配／演講</button>
+  <button class="big" id="iNew" style="margin:0 0 4px;background:var(--c2);color:var(--c);font-size:17px;padding:11px">＋ 新增項目</button>
   <div id="vList"></div>
   <input type="file" id="coverIn" accept="image/*" style="display:none">
 </section>
@@ -200,7 +200,7 @@ nav button.on{color:var(--c);font-weight:bold}
   <button class="big" id="dDel" style="background:#fbeaea;color:#c0392b">刪除這個合作</button>
 </div></div>
 <div class="ov" id="itemBox"><div class="card"><h2>新增項目</h2>
-  <div class="row"><div><label>日期</label><input type="date" id="iDate"></div><div><label>類型</label><select id="iType"><option>其他</option><option>業配</option><option>演講</option></select></div></div>
+  <div class="row"><div><label>日期</label><input type="date" id="iDate"></div><div><label>類型</label><select id="iType"></select></div></div>
   <label>名稱</label><input id="iName" placeholder="例：○○品牌 / ○○國小演講">
   <label>備註（可以之後再填）</label><textarea id="iNote" rows="4"></textarea>
   <div class="row"><button class="big" id="iCancel" style="background:#999">取消</button><button class="big" id="iSave">新增</button></div></div></div>
@@ -223,6 +223,8 @@ nav button.on{color:var(--c);font-weight:bold}
   <label>支出分類（一行一個）</label><textarea id="sOut" rows="6"></textarea>
   <label>收入分類（一行一個）</label><textarea id="sIn" rows="5"></textarea>
   <label>經手人（一行一個）</label><textarea id="sWho" rows="3"></textarea>
+  <div id="sTypeBox"><label>行事曆項目類型（一行一個，第一個是預設）</label><textarea id="sType" rows="4"></textarea>
+  <p class="hint">YT長片、IG短1、YT短1、會員影片是自動排的，不用寫在這裡。</p></div>
   <p class="hint">密碼請到試算表「設定」A2 修改。</p>
   <div class="row"><button class="big" id="sCancel" style="background:#999">取消</button><button class="big" id="sSave">存檔</button></div>
   <p class="hint"><a id="sheetLink" target="_blank">打開 Google 試算表</a></p>
@@ -426,8 +428,8 @@ function renderVideo(){
   const list=db.videos.concat((db.deals||[]).filter(d=>d.live).map(d=>({id:'',date:d.live,type:'合作上線',name:d.brand,link:'',note:d.note,deal:d.id}))).filter(v=>$('vPast').checked||v.date>=wk);
   const days={};list.forEach(v=>(days[v.date]=days[v.date]||[]).push(v));
   $('vList').innerHTML=Object.keys(days).sort().map(d=>`<div class="vday ${d<t?'past':''}"><span>${md(d)}${d===t?'　← 今天':''}</span><button type="button" class="ib" data-iadd="${d}">＋ 新增</button></div>`+days[d].map(v=>
-    `<div class="vbox"><div class="vrow ${v.link?'done':''} ${swapKey&&v.key===swapKey&&(v.type==='YT長片'||v.type==='會員影片')?'pick':''}">${v.deal?`<span class="badge b-${esc(v.type)}">${esc(v.type)}</span><span class="nm" style="flex:1;max-width:none">${esc(v.name)}</span>`:`${coverHtml(v)}<div class="vmain"><div class="vl"><span class="badge b-${esc(v.type)}">${esc(v.type)}</span><button type="button" class="nm ed" data-vname="${esc(v.id)}">${esc(v.name)||"（未命名）"}<i>✏️</i></button>
-     ${v.type==='YT長片'||v.type==='會員影片'?`<button class="ib" data-vdel="${esc(v.key)}" style="background:#fbeaea;color:#c0392b">🗑</button>`:EXTRA.includes(v.type)&&db.plan>=2?`<button type="button" class="ib" data-idate="${esc(v.id)}" aria-label="更改日期">📅</button><button class="ib" data-idel="${esc(v.id)}" style="background:#fbeaea;color:#c0392b">🗑</button>`:''}</div>
+    `<div class="vbox"><div class="vrow ${v.link?'done':''} ${swapKey&&v.key===swapKey&&(v.type==='YT長片'||v.type==='會員影片')?'pick':''}">${v.deal?`<span class="badge b-${esc(v.type)}">${esc(v.type)}</span><span class="nm" style="flex:1;max-width:none">${esc(v.name)}</span>`:`${coverHtml(v)}<div class="vmain"><div class="vl"><span class="badge b-${esc(v.type)}"${badgeColor(v.type)}>${esc(v.type)}</span><button type="button" class="nm ed" data-vname="${esc(v.id)}">${esc(v.name)||"（未命名）"}<i>✏️</i></button>
+     ${v.type==='YT長片'||v.type==='會員影片'?`<button class="ib" data-vdel="${esc(v.key)}" style="background:#fbeaea;color:#c0392b">🗑</button>`:isExtra(v.type)&&db.plan>=2?`<button type="button" class="ib" data-idate="${esc(v.id)}" aria-label="更改日期">📅</button><button class="ib" data-idel="${esc(v.id)}" style="background:#fbeaea;color:#c0392b">🗑</button>`:''}</div>
      <div class="vl"><input data-link="${esc(v.id)}" value="${esc(v.link)}" placeholder="貼上影片連結">
      ${/^https?:/.test(v.link)?`<a class="ib" href="${esc(v.link)}" target="_blank">▶</a>`:''}</div></div>`}</div>${noteHtml(v)}</div>`).join('')).join('')
     ||'<div class="empty">還沒有排程，在上面輸入影片名稱</div>';
@@ -435,9 +437,14 @@ function renderVideo(){
   loadThumbs();
 }
 // ===== 自己加的單一項目：其他／業配／演講 =====
-const EXTRA=['其他','業配','演講'];
+const FIXED=['YT長片','會員影片','IG短1','YT短1'];   // 自動排的類型，不能自己改
+const isExtra=t=>!FIXED.includes(t);
+const extraTypes=()=>db.settings.types||['其他','業配','演講'];
+// 其他／業配／演講有固定顏色，自己加的類型依名稱挑一個顏色
+function badgeColor(t){if(!isExtra(t)||['其他','業配','演講','合作上線','IG短2'].includes(t))return '';
+  const c=['#b8651b','#2d5fb3','#c2417c','#5b7a1f','#7a4a2b','#4b5563'];let n=0;for(const x of t)n=(n*31+x.codePointAt(0))%9973;return ' style="background:'+c[n%c.length]+'"'}
 function openItem(date){if(!(db.plan>=2)){toast('新增項目要先重新部署後台才能用',true);return}
-  $('iDate').value=date||db.today;$('iType').value='其他';$('iName').value='';$('iNote').value='';$('itemBox').style.display='flex'}
+  $('iDate').value=date||db.today;$('iType').innerHTML=extraTypes().map(t=>`<option>${esc(t)}</option>`).join('');$('iName').value='';$('iNote').value='';$('itemBox').style.display='flex'}
 $('iNew').onclick=()=>openItem('');
 $('iCancel').onclick=()=>$('itemBox').style.display='none';
 $('iSave').onclick=()=>{const d=$('iDate').value,name=$('iName').value.trim();if(!d){toast('請選日期',true);return}if(!name){toast('請填名稱',true);return}
@@ -582,10 +589,12 @@ $('pSave').onclick=async()=>{const amt=Number(String($('pAmt').value).replace(/,
     .then(()=>{$('payBox').style.display='none';toast('已記一筆收入 ✔');return reload()}).catch(()=>{}).finally(()=>$('pSave').disabled=false)};
 
 // ===== 設定 =====
-$('gear').onclick=()=>{const s=db.settings;$('sOut').value=s.expense.join('\n');$('sIn').value=s.income.join('\n');$('sWho').value=s.people.join('\n');$('setBox').style.display='flex'};
+$('gear').onclick=()=>{const s=db.settings;$('sOut').value=s.expense.join('\n');$('sIn').value=s.income.join('\n');$('sWho').value=s.people.join('\n');$('sTypeBox').style.display=s.types?'':'none';$('sType').value=(s.types||[]).join('\n');$('setBox').style.display='flex'};
 $('sCancel').onclick=()=>$('setBox').style.display='none';
 $('sSave').onclick=()=>{const L=id=>$(id).value.split('\n').map(x=>x.trim()).filter(Boolean);
   const s={expense:L('sOut'),income:L('sIn'),people:L('sWho')};
+  if(db.settings.types){const a=[...new Set($('sType').value.split('\n').map(x=>x.trim()).filter(Boolean))],bad=a.filter(t=>!isExtra(t));
+    if(bad.length){toast('「'+bad[0]+'」是自動排的類型，請換個名稱',true);return}s.types=a.length?a:['其他']}
   call('saveSettings',s).then(()=>{Object.assign(db.settings,s);$('setBox').style.display='none';toast('設定已存 ✔');renderAll()}).catch(()=>{})};
 
 renderAll();reload();
