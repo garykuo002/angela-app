@@ -58,6 +58,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;min-width:0;max-width:1
 .bar .t{height:9px;background:#eee;border-radius:5px;overflow:hidden;margin-top:3px}.bar .t i{display:block;height:100%;border-radius:5px}
 table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:7px 4px;border-bottom:1px solid #eee;text-align:right}td:first-child,th:first-child{text-align:left}
 .vday{font-weight:bold;color:var(--c);margin:14px 0 4px;font-size:16px}
+.vday{display:flex;align-items:center}.vday span{flex:1}.vday .ib{font-weight:normal}
 .vday.past{color:#999}
 .vbox{background:#fff;border-radius:10px;margin-bottom:6px;box-shadow:0 1px 2px rgba(0,0,0,.05)}
 .vrow{display:flex;gap:8px;align-items:center;border-radius:10px;padding:8px 10px}
@@ -72,7 +73,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:7px 4px;b
 .vnbody textarea{display:block;min-height:80px;line-height:1.6;resize:none;overflow:hidden}
 .vnbody .row{margin-top:8px}.vnbody .row button{padding:11px 8px;font-size:16px}
 .badge{font-size:12px;border-radius:6px;padding:3px 6px;white-space:nowrap;color:#fff}
-.b-YT長片{background:#d63031}.b-YT短1{background:#e17055}.b-IG短1{background:#a55eea}.b-IG短2{background:#8854d0}.b-其他{background:#8854d0}.b-會員影片{background:#f39c12}
+.b-YT長片{background:#d63031}.b-YT短1,.b-IG短1{background:#e17055}.b-業配{background:#1f8a4c}.b-演講{background:#0b8793}.b-IG短2{background:#8854d0}.b-其他{background:#8854d0}.b-會員影片{background:#f39c12}
 .vrow .nm{flex:0 0 auto;max-width:34%;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .vrow .nm.ed{border:0;background:none;padding:8px 0;font-family:inherit;color:inherit;text-align:left;cursor:pointer;display:flex;align-items:center;max-width:42%;white-space:normal;word-break:break-word}
 .vrow .nm.ed i{font-style:normal;font-size:12px;margin-left:4px;flex:none;opacity:.7}
@@ -156,7 +157,7 @@ nav button.on{color:var(--c);font-weight:bold}
     <input id="vName" placeholder="輸入影片名稱">
     <label style="display:flex;align-items:center;gap:8px;font-size:16px;color:#333"><input type="checkbox" id="vMember" style="width:auto;transform:scale(1.4)"> 這是會員影片（排在每月第二個週三）</label>
     <button class="big" id="vAdd">自動排進去</button>
-    <p class="hint">一般影片會排進下一個空的週三：週三 YT長片 → 週六 IG短1 → 下週三 其他 → 下週六 YT短1。排好後貼上影片連結、上傳封面即可。</p>
+    <p class="hint">一般影片會排進下一個空的週三：週三 YT長片 → 同一週的週六 IG短1、YT短1。排好後貼上影片連結、上傳封面即可。</p>
   </div>
   <div class="row" style="margin-bottom:4px"><label style="display:flex;align-items:center;gap:8px;margin:0;font-size:15px"><input type="checkbox" id="vPast" style="width:auto"> 顯示過去的</label><a class="ib" id="vSheet" target="_blank" style="flex:0 0 auto;text-align:center">開試算表</a></div>
   <div class="seg" id="vSeg" style="margin:6px 0 8px"><button data-k="cal" class="on all">行事曆</button><button data-k="ord" class="all">⇅ 調整順序</button></div>
@@ -166,6 +167,7 @@ nav button.on{color:var(--c);font-weight:bold}
     <div class="row"><button class="big" id="oReset" style="background:#999">還原</button><button class="big" id="oSave">儲存順序</button></div>
   </div>
   <div id="swapBar"><span id="swapTxt"></span><button class="ib" id="swapCancel">取消</button></div>
+  <button class="big" id="iNew" style="margin:0 0 4px;background:var(--c2);color:var(--c);font-size:17px;padding:11px">＋ 新增其他／業配／演講</button>
   <div id="vList"></div>
   <input type="file" id="coverIn" accept="image/*" style="display:none">
 </section>
@@ -197,6 +199,11 @@ nav button.on{color:var(--c);font-weight:bold}
   <div class="row"><button class="big" id="dCancel" style="background:#999">取消</button><button class="big" id="dSave">存檔</button></div>
   <button class="big" id="dDel" style="background:#fbeaea;color:#c0392b">刪除這個合作</button>
 </div></div>
+<div class="ov" id="itemBox"><div class="card"><h2>新增項目</h2>
+  <div class="row"><div><label>日期</label><input type="date" id="iDate"></div><div><label>類型</label><select id="iType"><option>其他</option><option>業配</option><option>演講</option></select></div></div>
+  <label>名稱</label><input id="iName" placeholder="例：○○品牌 / ○○國小演講">
+  <label>備註（可以之後再填）</label><textarea id="iNote" rows="4"></textarea>
+  <div class="row"><button class="big" id="iCancel" style="background:#999">取消</button><button class="big" id="iSave">新增</button></div></div></div>
 <div class="ov" id="covBox"><div class="card"><h2 id="covTitle"></h2><img id="covImg" alt="影片封面"><p class="hint" id="covHint"></p>
   <div class="row" style="margin-top:8px"><button class="ib" id="covChange" style="padding:12px">🖼 換一張</button><a class="ib" id="covDrive" target="_blank" style="padding:12px;text-align:center">開雲端硬碟</a></div>
   <div class="row" style="margin-top:8px"><button class="ib" id="covDel" style="padding:12px;background:#fbeaea;color:#c0392b">移除封面</button><button class="ib" id="covClose" style="padding:12px">關閉</button></div></div></div>
@@ -376,9 +383,9 @@ $('vPast').onchange=renderVideo;
 // ----- 調整順序（拖曳）-----
 let vMode='cal',order=null,orig=null;
 $('vSeg').onclick=e=>{const k=e.target.dataset.k;if(!k)return;vMode=k;segSet($('vSeg'),k);order=null;renderVideo()};
-function orderable(){ // 還沒上、4 個時段齊全的一般影片，依長片日期排
+function orderable(){ // 還沒上、長片和兩支短片齊全的一般影片，依長片日期排
   const t=db.today,by={};db.videos.forEach(v=>(by[v.key]=by[v.key]||[]).push(v));
-  return Object.values(by).filter(g=>g.length===4&&g.some(v=>v.type==='YT長片'&&v.date>=t))
+  return Object.values(by).filter(g=>['IG短1','YT短1'].every(x=>g.some(v=>v.type===x))&&g.some(v=>v.type==='YT長片'&&v.date>=t))
     .map(g=>({key:g[0].key,name:g.find(v=>v.type==='YT長片').name,date:g.find(v=>v.type==='YT長片').date})).sort((a,b)=>a.date<b.date?-1:1);
 }
 function renderOrder(){
@@ -410,20 +417,33 @@ $('oSave').onclick=()=>{$('oSave').disabled=true;
   call('reorderVideos',order.map(o=>o.key)).then(()=>{toast('順序已儲存 ✔');order=null;return reload()}).catch(()=>{}).finally(()=>$('oSave').disabled=false)};
 let swapKey='';
 function renderVideo(){
-  $('vOrderBox').style.display=vMode==='ord'?'':'none';$('vList').style.display=vMode==='ord'?'none':'';
+  $('vOrderBox').style.display=vMode==='ord'?'':'none';$('vList').style.display=$('iNew').style.display=vMode==='ord'?'none':'';
   if(vMode==='ord'){renderOrder();return}
   const t=db.today,d0=new Date(t);d0.setDate(d0.getDate()-((d0.getDay()+6)%7));const wk=ymd(d0); // 本週一
   const list=db.videos.concat((db.deals||[]).filter(d=>d.live).map(d=>({id:'',date:d.live,type:'合作上線',name:d.brand,link:'',note:d.note,deal:d.id}))).filter(v=>$('vPast').checked||v.date>=wk);
   const days={};list.forEach(v=>(days[v.date]=days[v.date]||[]).push(v));
-  $('vList').innerHTML=Object.keys(days).sort().map(d=>`<div class="vday ${d<t?'past':''}">${md(d)}${d===t?'　← 今天':''}</div>`+days[d].map(v=>
+  $('vList').innerHTML=Object.keys(days).sort().map(d=>`<div class="vday ${d<t?'past':''}"><span>${md(d)}${d===t?'　← 今天':''}</span><button type="button" class="ib" data-iadd="${d}">＋ 新增</button></div>`+days[d].map(v=>
     `<div class="vbox"><div class="vrow ${v.link?'done':''} ${swapKey&&v.key===swapKey&&(v.type==='YT長片'||v.type==='會員影片')?'pick':''}">${v.deal?`<span class="badge b-${esc(v.type)}">${esc(v.type)}</span><span class="nm" style="flex:1;max-width:none">${esc(v.name)}</span>`:`${coverHtml(v)}<div class="vmain"><div class="vl"><span class="badge b-${esc(v.type)}">${esc(v.type)}</span><button type="button" class="nm ed" data-vname="${esc(v.id)}">${esc(v.name)||"（未命名）"}<i>✏️</i></button>
-     ${v.type==='YT長片'||v.type==='會員影片'?`<button class="ib" data-vdel="${esc(v.key)}" style="background:#fbeaea;color:#c0392b">🗑</button>`:''}</div>
+     ${v.type==='YT長片'||v.type==='會員影片'?`<button class="ib" data-vdel="${esc(v.key)}" style="background:#fbeaea;color:#c0392b">🗑</button>`:EXTRA.includes(v.type)&&db.plan>=2?`<button class="ib" data-idel="${esc(v.id)}" style="background:#fbeaea;color:#c0392b">🗑</button>`:''}</div>
      <div class="vl"><input data-link="${esc(v.id)}" value="${esc(v.link)}" placeholder="貼上影片連結">
      ${/^https?:/.test(v.link)?`<a class="ib" href="${esc(v.link)}" target="_blank">▶</a>`:''}</div></div>`}</div>${noteHtml(v)}</div>`).join('')).join('')
     ||'<div class="empty">還沒有排程，在上面輸入影片名稱</div>';
   document.querySelectorAll('#vList .vnbody textarea').forEach(fitNote);
   loadThumbs();
 }
+// ===== 自己加的單一項目：其他／業配／演講 =====
+const EXTRA=['其他','業配','演講'];
+function openItem(date){if(!(db.plan>=2)){toast('新增項目要先重新部署後台才能用',true);return}
+  $('iDate').value=date||db.today;$('iType').value='其他';$('iName').value='';$('iNote').value='';$('itemBox').style.display='flex'}
+$('iNew').onclick=()=>openItem('');
+$('iCancel').onclick=()=>$('itemBox').style.display='none';
+$('iSave').onclick=()=>{const d=$('iDate').value,name=$('iName').value.trim();if(!d){toast('請選日期',true);return}if(!name){toast('請填名稱',true);return}
+  $('iSave').disabled=true;
+  call('addItem',d,$('iType').value,name,$('iNote').value).then(()=>{$('itemBox').style.display='none';toast('已新增到 '+md(d)+' ✔');return reload()}).catch(()=>{}).finally(()=>$('iSave').disabled=false)};
+$('vList').addEventListener('click',e=>{const a=e.target.closest('[data-iadd]'),x=e.target.closest('[data-idel]');
+  if(a){openItem(a.dataset.iadd);return}if(!x)return;const v=db.videos.find(i=>i.id===x.dataset.idel);
+  if(!v||!confirm(`刪除 ${md(v.date)} 的「${v.name}」（${v.type}）？連結和備註會一起刪掉。`))return;
+  call('deleteItem',v.id).then(()=>{toast('已刪除');return reload()}).catch(()=>{})});
 // ===== 影片封面：原圖在雲端硬碟，行事曆顯示縮圖 =====
 let thumbs={},covId='',covBusy={},thumbAsk='';const covFull={};
 try{thumbs=JSON.parse(localStorage.getItem('ang_thumbs')||'{}')}catch(e){}
