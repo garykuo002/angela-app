@@ -544,8 +544,11 @@ function openBank(p){
     const st=kind==='支出'&&(db.settles||[]).filter(s=>!paid.has(s.id)&&amt-s.amt>=0&&amt-s.amt<=30&&Math.abs(new Date(s.date)-new Date(x.date))<=14*864e5).sort((a,b)=>b.amt-a.amt||Math.abs(new Date(a.date)-new Date(x.date))-Math.abs(new Date(b.date)-new Date(x.date)))[0];
     const wait=kind==='支出'&&!st&&/轉/.test(x.desc)&&Object.keys(adv).find(w=>adv[w].length>1&&sumAmt(adv[w])===amt);
     const near=!st&&!wait&&db.entries.filter(e=>!e.bank&&!used.has(e.id)&&e.kind===kind&&e.amt===amt&&Math.abs(new Date(e.date)-new Date(x.date))<=7*864e5).sort((a,b)=>Math.abs(new Date(a.date)-new Date(x.date))-Math.abs(new Date(b.date)-new Date(x.date)))[0];
+    // 合作按過「收款」的：銀行入帳可能少了手續費、也可能隔比較久
+    const got=kind==='收入'&&!near&&db.entries.filter(e=>e.dealId&&!e.bank&&!used.has(e.id)&&e.kind==='收入'&&e.amt-amt>=0&&e.amt-amt<=30&&Math.abs(new Date(e.date)-new Date(x.date))<=45*864e5).sort((a,b)=>Math.abs(new Date(a.date)-new Date(x.date))-Math.abs(new Date(b.date)-new Date(x.date)))[0];
     if(st){paid.add(st.id);r.cat='x:還代墊款 '+st.who;r.sure=true;r.settle=st;r.why='和 '+md(st.date)+' 結算給 '+st.who+' 的 '+fmt(st.amt)+' 相符，不會再算一次支出'+(amt>st.amt?'；多的 '+fmt(amt-st.amt)+' 元會記成手續費':'')}
     else if(wait){r.cat='x:還代墊款 '+wait;r.sure=true;r.why='和 '+wait+' 目前的代墊總額相符，不會算成支出。記得到「結算」按歸零'}
+    else if(got){used.add(got.id);r.on=false;r.why='合作收款時記過了：'+md(got.date)+' '+got.desc+' '+fmt(got.amt)+'，再匯入會重複算'}
     else if(near){used.add(near.id);r.on=false;r.why='可能記過了：'+md(near.date)+' '+(near.desc||near.cat)}
     else if(x.unsure){r.on=false;r.why='看不出是收入還是支出，請自己記這筆'}
     else if(kind==='支出'&&/提款|提現|現金提|ATM提/i.test(x.desc)){r.on=false;r.why='領現金，花掉時再記就好，避免重複算'}
