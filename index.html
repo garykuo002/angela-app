@@ -59,7 +59,13 @@ input[type=date]{-webkit-appearance:none;appearance:none;min-width:0;max-width:1
 table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:7px 4px;border-bottom:1px solid #eee;text-align:right}td:first-child,th:first-child{text-align:left}
 .vday{font-weight:bold;color:var(--c);margin:14px 0 4px;font-size:16px}
 .vday.past{color:#999}
-.vrow{display:flex;gap:8px;align-items:center;background:#fff;border-radius:10px;padding:8px 10px;margin-bottom:6px;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.vbox{background:#fff;border-radius:10px;margin-bottom:6px;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.vrow{display:flex;gap:8px;align-items:center;border-radius:10px;padding:8px 10px}
+.vnote{display:flex;align-items:center;gap:6px;width:100%;border:0;border-top:1px solid #f0edf5;background:none;padding:10px;font-family:inherit;font-size:15px;color:#888;text-align:left}
+.vnote b{color:var(--c);white-space:nowrap}.vnote span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#555}
+.vnbody{padding:0 10px 10px}
+.vnbody textarea{display:block;min-height:80px;line-height:1.6;resize:none;overflow:hidden}
+.vnbody .row{margin-top:8px}.vnbody .row button{padding:11px 8px;font-size:16px}
 .badge{font-size:12px;border-radius:6px;padding:3px 6px;white-space:nowrap;color:#fff}
 .b-YT長片{background:#d63031}.b-YT短1{background:#e17055}.b-IG短1{background:#a55eea}.b-IG短2{background:#8854d0}.b-其他{background:#8854d0}.b-會員影片{background:#f39c12}
 .vrow .nm{flex:0 0 auto;max-width:34%;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -221,8 +227,12 @@ function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
 let pin=lsGet('ang_pin')||'',needPin=false,pending=0;
 let db={settings:{income:[],expense:[],people:[]},entries:[],videos:[],deals:[],today:ymd(new Date()),url:'#'};
 let toastT;
-$('taxId').onclick=async()=>{const n='61088050';let ok=true;
-  try{await navigator.clipboard.writeText(n)}catch(e){ok=false}
+// 複製文字；瀏覽器不給用新方法時改用舊方法
+async function copyText(t){
+  try{await navigator.clipboard.writeText(t);return true}catch(e){}
+  const a=document.createElement('textarea');a.value=t;a.readOnly=true;a.style.cssText='position:fixed;top:0;left:0;opacity:0';
+  document.body.appendChild(a);a.select();a.setSelectionRange(0,t.length);let ok=false;try{ok=document.execCommand('copy')}catch(e){}a.remove();return ok}
+$('taxId').onclick=async()=>{const n='61088050',ok=await copyText(n);
   toast('統編 '+n+(ok?' 已複製':''))};
 function toast(m,err){const t=$('toast');t.textContent=m;t.className=err?'err':'';t.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>t.style.display='none',err?3000:1600)}
 function setStatus(){$('status').textContent=pending?'⏳ 處理中…':'✔ 已同步'}
@@ -394,15 +404,37 @@ function renderVideo(){
   $('vOrderBox').style.display=vMode==='ord'?'':'none';$('vList').style.display=vMode==='ord'?'none':'';
   if(vMode==='ord'){renderOrder();return}
   const t=db.today,d0=new Date(t);d0.setDate(d0.getDate()-((d0.getDay()+6)%7));const wk=ymd(d0); // 本週一
-  const list=db.videos.concat((db.deals||[]).filter(d=>d.live).map(d=>({id:'',date:d.live,type:'合作上線',name:d.brand,link:'',deal:1}))).filter(v=>$('vPast').checked||v.date>=wk);
+  const list=db.videos.concat((db.deals||[]).filter(d=>d.live).map(d=>({id:'',date:d.live,type:'合作上線',name:d.brand,link:'',note:d.note,deal:d.id}))).filter(v=>$('vPast').checked||v.date>=wk);
   const days={};list.forEach(v=>(days[v.date]=days[v.date]||[]).push(v));
   $('vList').innerHTML=Object.keys(days).sort().map(d=>`<div class="vday ${d<t?'past':''}">${md(d)}${d===t?'　← 今天':''}</div>`+days[d].map(v=>
-    `<div class="vrow ${v.link?'done':''} ${swapKey&&v.key===swapKey&&(v.type==='YT長片'||v.type==='會員影片')?'pick':''}"><span class="badge b-${esc(v.type)}">${esc(v.type)}</span>${v.deal?`<span class="nm">${esc(v.name)}</span>`:`<button type="button" class="nm ed" data-vname="${esc(v.id)}">${esc(v.name)||"（未命名）"}<i>✏️</i></button>`}
+    `<div class="vbox"><div class="vrow ${v.link?'done':''} ${swapKey&&v.key===swapKey&&(v.type==='YT長片'||v.type==='會員影片')?'pick':''}"><span class="badge b-${esc(v.type)}">${esc(v.type)}</span>${v.deal?`<span class="nm">${esc(v.name)}</span>`:`<button type="button" class="nm ed" data-vname="${esc(v.id)}">${esc(v.name)||"（未命名）"}<i>✏️</i></button>`}
      ${v.deal?'<span style="flex:1"></span>':`<input data-link="${esc(v.id)}" value="${esc(v.link)}" placeholder="貼上影片連結">`}
      ${/^https?:/.test(v.link)?`<a class="ib" href="${esc(v.link)}" target="_blank">▶</a>`:''}
-     ${v.type==='YT長片'||v.type==='會員影片'?`<button class="ib" data-vdel="${esc(v.key)}" style="background:#fbeaea;color:#c0392b">🗑</button>`:''}</div>`).join('')).join('')
+     ${v.type==='YT長片'||v.type==='會員影片'?`<button class="ib" data-vdel="${esc(v.key)}" style="background:#fbeaea;color:#c0392b">🗑</button>`:''}</div>${noteHtml(v)}</div>`).join('')).join('')
     ||'<div class="empty">還沒有排程，在上面輸入影片名稱</div>';
+  document.querySelectorAll('#vList .vnbody textarea').forEach(fitNote);
 }
+// ===== 行事曆備註：點一下展開，可以整段複製、修改 =====
+const noteOpen={};   // 展開中的備註：代號 → 改過但還沒儲存的文字（沒改過是 null，顯示試算表最新內容）
+const noteText=k=>noteOpen[k]??noteOf(k);
+const noteKey=v=>v.deal?'deal:'+v.deal:v.id;
+function noteHtml(v){const k=noteKey(v),note=String(v.note||''),open=k in noteOpen;
+  if(v.deal&&!note)return '';
+  return `<button type="button" class="vnote" data-vnote="${esc(k)}"><b>📝 備註</b><span>${open?'':note?esc(note.replace(/\s+/g,' ')):'（空白，點這裡新增）'}</span><b>${open?'▲ 收起':'▼'}</b></button>`
+    +(open?`<div class="vnbody"><textarea data-ntext="${esc(k)}" placeholder="在這裡輸入備註" ${v.deal?'readonly':''}>\n${esc(noteText(k))}</textarea>
+      <div class="row"><button type="button" class="ib" data-ncopy="${esc(k)}">📋 複製整個備註</button>${v.deal?'':`<button type="button" class="ib" data-nsave="${esc(k)}" style="background:var(--c);color:#fff">💾 儲存備註</button>`}</div></div>`:'')}
+function fitNote(t){t.style.height='auto';t.style.height=t.scrollHeight+4+'px'}
+function noteOf(k){return String((k.startsWith('deal:')?db.deals.find(d=>'deal:'+d.id===k):db.videos.find(x=>x.id===k)||{}).note||'')}
+$('vList').addEventListener('input',e=>{const k=e.target.dataset.ntext;if(k===undefined)return;noteOpen[k]=e.target.value;fitNote(e.target)});
+$('vList').addEventListener('click',async e=>{const b=e.target.closest('[data-vnote],[data-ncopy],[data-nsave]');if(!b)return;const {vnote,ncopy,nsave}=b.dataset;
+  if(vnote!==undefined){
+    if(vnote in noteOpen){if(noteText(vnote)!==noteOf(vnote)&&!confirm('備註改了還沒儲存，要放棄修改嗎？'))return;delete noteOpen[vnote]}
+    else noteOpen[vnote]=null;
+    renderVideo();return}
+  if(ncopy!==undefined){const t=noteText(ncopy);if(!t){toast('備註是空白的',true);return}
+    const ok=await copyText(t);toast(ok?'備註已複製 ✔':'這支裝置不能自動複製，請長按文字全選複製',!ok);return}
+  const v=db.videos.find(x=>x.id===nsave),val=noteText(nsave);if(!v)return;
+  call('setVideoField',nsave,'note',val).then(()=>{v.note=val;if(noteOpen[nsave]===val)noteOpen[nsave]=null;toast('備註已存 ✔');renderVideo()}).catch(()=>{})});
 $('vList').addEventListener('change',e=>{const id=e.target.dataset.link;if(!id)return;const v=db.videos.find(x=>x.id===id);const val=e.target.value.trim();
   call('setVideoField',id,'link',val).then(()=>{if(v)v.link=val;toast('連結已存 ✔');renderVideo()}).catch(()=>{})});
 // 改影片名稱：同一支影片（同代號）的所有時段一起改
