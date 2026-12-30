@@ -117,6 +117,11 @@ nav button span{display:block;font-size:22px}
 .avh{display:flex;justify-content:space-between;font-size:18px;font-weight:bold;color:var(--c);margin-top:16px}
 .sd{margin-left:14px}#avMore .sd summary{font-size:14px;padding:8px 0}
 #avMore summary{color:var(--c);padding:12px 0 4px;font-size:15px}
+.tile .wi{display:inline-block;width:26px;height:24px;vertical-align:middle;margin-left:4px;transform-origin:50% 60%;animation:wshake 1.6s infinite}
+.tile.warn{animation:wglow 1.6s infinite}
+@keyframes wshake{0%,45%,100%{transform:rotate(0) scale(1)}8%,24%{transform:rotate(-13deg) scale(1.2)}16%,32%{transform:rotate(13deg) scale(1.2)}}
+@keyframes wglow{0%,100%{box-shadow:0 0 0 2px rgba(230,126,34,.35)}50%{box-shadow:0 0 0 5px rgba(230,126,34,.6)}}
+#rCap{display:none;margin:12px 0;border-radius:12px;padding:11px 13px;font-size:15px;line-height:1.6;background:#fff3dc;color:#8a4b00}#rCap.over{background:#fbe3e0;color:#a5281b}
 nav button.on{color:var(--c);font-weight:bold}
 .ov{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:20;padding:16px}
 .ov .card{width:100%;max-width:420px;max-height:90vh;overflow:auto}
@@ -160,6 +165,7 @@ nav button.on{color:var(--c);font-weight:bold}
   <div class="mbar"><button id="rPrev">◀</button><div class="t" id="rTitle"></div><button id="rNext">▶</button></div>
   <div class="seg" id="rSeg" style="margin-bottom:10px"><button data-k="m" class="on all">月報</button><button data-k="y" class="all">年報</button></div>
   <div class="tiles" id="rTiles"></div>
+  <div id="rCap"></div>
   <div class="card" style="margin-top:12px" id="rYear"></div>
   <div class="card"><h2>支出分類</h2><div id="rOut"></div></div>
   <div class="card"><h2>收入分類</h2><div id="rIn"></div></div>
@@ -615,12 +621,18 @@ function bars(list,color){
   const arr=Object.entries(by).sort((a,b)=>b[1]-a[1]),max=arr.length?arr[0][1]:1,tot=arr.reduce((s,x)=>s+x[1],0);
   return arr.map(([c,v])=>`<div class="bar"><div class="n"><span>${esc(c)}</span><span>${fmt(v)}　<small style="color:#999">${Math.round(v/tot*100)}%</small></span></div><div class="t"><i style="width:${v/max*100}%;background:${color}"></i></div></div>`).join('')||'<div class="empty">沒有資料</div>';
 }
+// 免用統一發票：每月收入上限 20 萬，到 15 萬就在月報警告
+const CAP=200000,CAP_WARN=150000;
 function renderReport(){
   const y=rYm.slice(0,4),pre=rMode==='y'?y:rYm;
   $('rTitle').textContent=rMode==='y'?y+' 年':y+' 年 '+Number(rYm.slice(5))+' 月';
   const it=db.entries.filter(e=>e.date.startsWith(pre)),inc=it.filter(e=>e.kind==='收入'),out=it.filter(e=>e.kind==='支出');
   const si=inc.reduce((s,e)=>s+e.amt,0),so=out.reduce((s,e)=>s+e.amt,0);
-  $('rTiles').innerHTML=`<div class="tile"><small>收入</small><b style="color:var(--in)">${fmt(si)}</b></div><div class="tile"><small>支出</small><b style="color:var(--out)">${fmt(so)}</b></div><div class="tile"><small>淨利</small><b style="color:${si-so<0?'var(--out)':'var(--c)'}">${fmt(si-so)}</b></div>`;
+  const hot=rMode==='m'&&si>=CAP_WARN,over=si>=CAP;
+  $('rCap').style.display=hot?'block':'none';$('rCap').className=over?'over':'';
+  $('rCap').innerHTML=!hot?'':over?'<b>這個月收入已經'+(si>CAP?'超過 20 萬，多了 '+fmt(si-CAP):'到 20 萬上限')+'。</b><br>免用統一發票有每月 20 萬的限制，請問一下會計師。':'<b>這個月收入已經'+(si>CAP_WARN?'超過':'到')+' 15 萬，離 20 萬上限還剩 '+fmt(CAP-si)+'。</b>';
+  const wi=hot?`<svg class="wi" viewBox="0 0 26 24" role="img" aria-label="收入警告"><path d="M13 2 24.5 22h-23z" fill="${over?'#d63031':'#f39c12'}" stroke="${over?'#d63031':'#f39c12'}" stroke-width="2.5" stroke-linejoin="round"/><path d="M13 9v6.5" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="13" cy="19.2" r="1.5" fill="#fff"/></svg>`:'';
+  $('rTiles').innerHTML=`<div class="tile ${hot?'warn':''}"><small>收入${wi}</small><b style="color:var(--in)">${fmt(si)}</b></div><div class="tile"><small>支出</small><b style="color:var(--out)">${fmt(so)}</b></div><div class="tile"><small>淨利</small><b style="color:${si-so<0?'var(--out)':'var(--c)'}">${fmt(si-so)}</b></div>`;
   $('rOut').innerHTML=bars(out,'var(--out)');$('rIn').innerHTML=bars(inc,'var(--in)');
   if(rMode==='y'){let h='<h2>每月一覽</h2><table><tr><th>月份</th><th>收入</th><th>支出</th><th>淨利</th></tr>';
     for(let m=1;m<=12;m++){const p=y+'-'+String(m).padStart(2,'0'),a=db.entries.filter(e=>e.date.startsWith(p));
