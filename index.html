@@ -112,6 +112,7 @@ nav button span{display:block;font-size:22px}
 #bkList{flex:1;overflow:auto;border-top:1px solid #ddd;margin-top:8px}
 .av{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #eee}.av input{flex:none;width:24px;height:24px;accent-color:var(--c)}.av .l{flex:1;min-width:0;font-size:15px}.av .l small{display:block;color:#888;font-size:13px}
 .avh{display:flex;justify-content:space-between;font-size:18px;font-weight:bold;color:var(--c);margin-top:16px}
+.sd{margin-left:14px}#avMore .sd summary{font-size:14px;padding:8px 0}
 #avMore summary{color:var(--c);padding:12px 0 4px;font-size:15px}
 nav button.on{color:var(--c);font-weight:bold}
 .ov{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:20;padding:16px}
@@ -362,7 +363,7 @@ function openAdv(){const o=advBy(),line=(e,x)=>`<div class="l">${esc(e.desc||e.c
     `<div class="av"><input type="checkbox" data-av="${esc(e.id)}" ${avOff.has(e.id)?'':'checked'} aria-label="結算這筆">${line(e,`<button class="ib" data-co="${esc(e.id)}">公司付的</button>`)}</div>`).join('')).join('')||'<div class="empty">目前沒有代墊 👍</div>';
   const co=db.entries.filter(e=>e.settle==='公司付的'),st=(db.settles||[]).slice().sort((a,b)=>a.date<b.date?1:-1);
   $('avMore').innerHTML=(st.length?'<details><summary>結算紀錄（'+st.length+'）</summary>'+st.map(s=>{const hit=db.entries.some(e=>e.kind==='不計'&&e.settle===s.id);
-      return `<div class="av"><div class="l">${esc(s.who)}<small>${md(s.date)}・${s.n} 筆${hit?'・✔ 銀行明細已對到':''}</small></div><b>${fmt(s.amt)}</b><button class="ib" data-un="${esc(s.id)}">取消結算</button></div>`}).join('')+'</details>':'')+
+      return `<div class="av"><div class="l">${esc(s.who)}<small>${md(s.date)}・${s.n} 筆${hit?'・✔ 銀行明細已對到':''}</small></div><b>${fmt(s.amt)}</b><button class="ib" data-un="${esc(s.id)}">取消結算</button></div><details class="sd"><summary>看這次還了哪幾筆</summary>${db.entries.filter(e=>e.settle===s.id&&e.kind==='支出').sort((x,y)=>x.date<y.date?-1:1).map(e=>`<div class="av">${line(e,e.photo?`<a class="ib" href="${esc(e.photo)}" target="_blank">📎看</a>`:'')}</div>`).join('')||'<div class="hint">明細已被刪除</div>'}</details>`}).join('')+'</details>':'')+
     (co.length?'<details><summary>標成「公司付的」（'+co.length+'）</summary>'+co.map(e=>`<div class="av">${line(e,`<button class="ib" data-back="${esc(e.id)}">改回代墊</button>`)}</div>`).join('')+'</details>':'');
   avSum();$('advBox').style.display='flex'}
 function avPick(){return Object.entries(advBy()).map(([who,a])=>({who,list:a.filter(e=>!avOff.has(e.id))})).filter(g=>g.list.length)}
