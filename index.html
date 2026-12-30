@@ -204,6 +204,9 @@ nav button.on{color:var(--c);font-weight:bold}
   <label>名稱</label><input id="iName" placeholder="例：○○品牌 / ○○國小演講">
   <label>備註（可以之後再填）</label><textarea id="iNote" rows="4"></textarea>
   <div class="row"><button class="big" id="iCancel" style="background:#999">取消</button><button class="big" id="iSave">新增</button></div></div></div>
+<div class="ov" id="dateBox"><div class="card"><h2>更改日期</h2><p class="hint" id="cdName"></p>
+  <label>新日期</label><input type="date" id="cdDate">
+  <div class="row"><button class="big" id="cdCancel" style="background:#999">取消</button><button class="big" id="cdSave">儲存</button></div></div></div>
 <div class="ov" id="covBox"><div class="card"><h2 id="covTitle"></h2><img id="covImg" alt="影片封面"><p class="hint" id="covHint"></p>
   <div class="row" style="margin-top:8px"><button class="ib" id="covChange" style="padding:12px">🖼 換一張</button><a class="ib" id="covDrive" target="_blank" style="padding:12px;text-align:center">開雲端硬碟</a></div>
   <div class="row" style="margin-top:8px"><button class="ib" id="covDel" style="padding:12px;background:#fbeaea;color:#c0392b">移除封面</button><button class="ib" id="covClose" style="padding:12px">關閉</button></div></div></div>
@@ -424,7 +427,7 @@ function renderVideo(){
   const days={};list.forEach(v=>(days[v.date]=days[v.date]||[]).push(v));
   $('vList').innerHTML=Object.keys(days).sort().map(d=>`<div class="vday ${d<t?'past':''}"><span>${md(d)}${d===t?'　← 今天':''}</span><button type="button" class="ib" data-iadd="${d}">＋ 新增</button></div>`+days[d].map(v=>
     `<div class="vbox"><div class="vrow ${v.link?'done':''} ${swapKey&&v.key===swapKey&&(v.type==='YT長片'||v.type==='會員影片')?'pick':''}">${v.deal?`<span class="badge b-${esc(v.type)}">${esc(v.type)}</span><span class="nm" style="flex:1;max-width:none">${esc(v.name)}</span>`:`${coverHtml(v)}<div class="vmain"><div class="vl"><span class="badge b-${esc(v.type)}">${esc(v.type)}</span><button type="button" class="nm ed" data-vname="${esc(v.id)}">${esc(v.name)||"（未命名）"}<i>✏️</i></button>
-     ${v.type==='YT長片'||v.type==='會員影片'?`<button class="ib" data-vdel="${esc(v.key)}" style="background:#fbeaea;color:#c0392b">🗑</button>`:EXTRA.includes(v.type)&&db.plan>=2?`<button class="ib" data-idel="${esc(v.id)}" style="background:#fbeaea;color:#c0392b">🗑</button>`:''}</div>
+     ${v.type==='YT長片'||v.type==='會員影片'?`<button class="ib" data-vdel="${esc(v.key)}" style="background:#fbeaea;color:#c0392b">🗑</button>`:EXTRA.includes(v.type)&&db.plan>=2?`<button type="button" class="ib" data-idate="${esc(v.id)}" aria-label="更改日期">📅</button><button class="ib" data-idel="${esc(v.id)}" style="background:#fbeaea;color:#c0392b">🗑</button>`:''}</div>
      <div class="vl"><input data-link="${esc(v.id)}" value="${esc(v.link)}" placeholder="貼上影片連結">
      ${/^https?:/.test(v.link)?`<a class="ib" href="${esc(v.link)}" target="_blank">▶</a>`:''}</div></div>`}</div>${noteHtml(v)}</div>`).join('')).join('')
     ||'<div class="empty">還沒有排程，在上面輸入影片名稱</div>';
@@ -444,6 +447,17 @@ $('vList').addEventListener('click',e=>{const a=e.target.closest('[data-iadd]'),
   if(a){openItem(a.dataset.iadd);return}if(!x)return;const v=db.videos.find(i=>i.id===x.dataset.idel);
   if(!v||!confirm(`刪除 ${md(v.date)} 的「${v.name}」（${v.type}）？連結和備註會一起刪掉。`))return;
   call('deleteItem',v.id).then(()=>{toast('已刪除');return reload()}).catch(()=>{})});
+// 更改自己加的項目的日期
+let cdItem=null;
+$('vList').addEventListener('click',e=>{const b=e.target.closest('[data-idate]');if(!b)return;
+  if(!(db.plan>=3)){toast('更改日期要先重新部署後台才能用',true);return}
+  cdItem=db.videos.find(x=>x.id===b.dataset.idate);if(!cdItem)return;
+  $('cdName').textContent=cdItem.name+'（'+cdItem.type+'），目前 '+md(cdItem.date);$('cdDate').value=cdItem.date;$('dateBox').style.display='flex'});
+$('cdCancel').onclick=()=>$('dateBox').style.display='none';
+$('cdSave').onclick=()=>{const d=$('cdDate').value;if(!d){toast('請選日期',true);return}
+  if(d===cdItem.date){$('dateBox').style.display='none';return}
+  $('cdSave').disabled=true;
+  call('setItemDate',cdItem.id,d).then(()=>{$('dateBox').style.display='none';toast('已改到 '+md(d)+' ✔');return reload()}).catch(()=>{}).finally(()=>$('cdSave').disabled=false)};
 // ===== 影片封面：原圖在雲端硬碟，行事曆顯示縮圖 =====
 let thumbs={},covId='',covBusy={},thumbAsk='';const covFull={};
 try{thumbs=JSON.parse(localStorage.getItem('ang_thumbs')||'{}')}catch(e){}
